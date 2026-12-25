@@ -1,6 +1,6 @@
 "use strict";
 // Downloads: put the address of a release here and its button opens by itself.
-const DOWNLOADS = { windows: "", linux: "" };
+const DOWNLOADS = { windows: "https://flipperengine-license.pages.dev/download/windows", linux: "https://flipperengine-license.pages.dev/download/linux" };
 for (const a of document.querySelectorAll("[data-dl]")) {
   const url = DOWNLOADS[a.dataset.dl];
   if (!url) continue;
