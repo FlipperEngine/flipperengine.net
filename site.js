@@ -1,6 +1,6 @@
 "use strict";
-// Downloads: put the address of a release here and its button opens by itself.
-const DOWNLOADS = { windows: "https://flipperengine-license.pages.dev/download/windows", linux: "https://flipperengine-license.pages.dev/download/linux" };
+// Downloads are locked. To open one again put its address here: https://flipperengine-license.pages.dev/download/windows or /download/linux
+const DOWNLOADS = {};
 for (const a of document.querySelectorAll("[data-dl]")) {
   const url = DOWNLOADS[a.dataset.dl];
   if (!url) continue;
@@ -277,7 +277,7 @@ soon(guiStage, async () => {
 });
 const cast = document.querySelector(".cast canvas");
 soon(cast, async () => {
-  const { makers } = await import("./depth.js"), scene = await makers(cast, ["skins/qwestal.png", "skins/cefoure.png"], { mouse, calm: () => calm.matches });
+  const { makers } = await import("./depth.js"), scene = await makers(cast, ["skins/qwestal.png"], { mouse, calm: () => calm.matches });
   whileSeen(cast, scene.draw);
 });
 
