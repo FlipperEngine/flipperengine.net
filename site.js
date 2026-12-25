@@ -217,17 +217,6 @@ tabs.forEach((t, i) => {
   t.addEventListener("keydown", e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); pick(tabs[(i + by + tabs.length) % tabs.length], true); } });
 });
 
-// ---- snow ----
-const snow = document.getElementById("snow"), sg = snow.getContext("2d"), flakes = Array.from({ length: 130 }, () => [Math.random(), Math.random(), .3 + Math.random() ** 2, Math.random() * 6.28]);
-let wind = 0;
-whileSeen(snow, dt => {
-  const [w, h] = fit(snow, sg); wind += dt;
-  for (const f of flakes) {
-    f[1] += dt * (.055 - rush * .11) * (.4 + f[2]); if (f[1] > 1.02) { f[1] = -.02; f[0] = Math.random(); } else if (f[1] < -.04) { f[1] = 1.02; f[0] = Math.random(); }
-    sg.fillStyle = `rgba(255,255,255,${.75 * clamp(f[2], .2, .9) * clamp(Math.min(f[1] * 5, (1 - f[1]) * 5))})`; sg.beginPath(); sg.arc((f[0] + Math.sin(wind * .5 + f[3]) * .012) * w, f[1] * h, .8 + 1.9 * f[2], 0, 7); sg.fill();
-  }
-});
-
 // ---- from one place to another: the eye shuts over the page and opens somewhere else ----
 const lidsOver = document.createElement("canvas"); lidsOver.id = "lids"; lidsOver.setAttribute("aria-hidden", "true"); document.body.append(lidsOver);
 const cover = lidsOver.getContext("2d");
@@ -308,7 +297,7 @@ const opened = new IntersectionObserver(seen => { for (const e of seen) if (e.is
 for (const el of openers) { el.classList.add("shut"); opened.observe(el); }
 document.querySelectorAll(".parts button, .looks button, .log li").forEach(el => el.style.setProperty("--i", [...el.parentElement.children].indexOf(el)));
 // These follow the scroll itself, forward and back.
-const follow = moves ? [[guiStage, .98, .5], [stage, .98, .5], [document.querySelector(".dusk"), 1, 1.6], [document.getElementById("christmas"), 1, 1.6]] : [];
+const follow = moves ? [[guiStage, .98, .5], [stage, .98, .5], [document.querySelector(".dusk"), 1, 1.6]] : [];
 let asked = false, wasAt = scrollY, wasWhen = 0;
 function scrolled(now) {
   asked = false; over();

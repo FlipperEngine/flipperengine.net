@@ -102,12 +102,6 @@ figcaption b{display:block;color:var(--ink);font-weight:500;font-size:20px}
 .steps h3{font-size:22px;font-weight:500;margin-top:6px}
 .steps p{color:var(--quiet);font-size:16px;max-width:30ch;margin:6px auto 0}
 
-#christmas{position:relative;isolation:isolate;overflow:hidden}
-#christmas>img{width:100%;height:clamp(460px,56vw,860px);object-fit:cover;object-position:46% 100%;-webkit-mask:linear-gradient(transparent,#000 22%,#000 82%,transparent);mask:linear-gradient(transparent,#000 22%,#000 82%,transparent)}
-#snow{position:absolute;inset:0;width:100%;height:100%}
-#christmas .head{position:absolute;inset:clamp(70px,10vw,150px) 0 auto;text-align:center}
-#christmas .head p{margin-inline:auto;color:#d4e2df}
-
 #whatsnew{padding:clamp(80px,11vw,140px) 0}
 .log article{display:grid;grid-template-columns:minmax(190px,1fr) 3fr;gap:12px 32px;padding:30px 0;border-top:1px solid var(--line)}
 .log h3{font:640 24px/1.4 Anybody,Host,sans-serif}
@@ -145,7 +139,7 @@ figure.shut figcaption{opacity:0;transform:translateY(18px);transition:opacity .
 figure.shut.seen figcaption{opacity:1;transform:none}
 .moves #gui-stage:not(.whole){transform:translateY(calc((1 - var(--p,1))*70px)) scale(calc(.8 + .2*var(--p,1)))}
 .moves .stage:not(.whole){clip-path:ellipse(calc(30% + 80%*var(--p,1)) calc(3% + 107%*var(--p,1)) at 50% 42%);transform:scale(calc(.9 + .1*var(--p,1)))}
-.moves .dusk>img,.moves #christmas>img{transform:translateY(calc((.5 - var(--p,.5))*-9%)) scale(calc(1.12 - .08*var(--p,.5)))}
+.moves .dusk>img{transform:translateY(calc((.5 - var(--p,.5))*-9%)) scale(calc(1.12 - .08*var(--p,.5)))}
 .moves .dusk{overflow:clip}
 .parts.shut button,.looks.shut button{opacity:0;scale:.7;transition:color .25s,background .25s,opacity .5s calc(var(--i)*55ms),scale .8s calc(var(--i)*55ms) var(--out)}
 .parts.shut.seen button,.looks.shut.seen button{opacity:1;scale:1}
