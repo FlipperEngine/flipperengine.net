@@ -193,7 +193,18 @@ Promise.all([...Array.from({ length: FRAMES }, (_, i) => load("lids-" + String(i
 
 // ---- the looks of the menu ----
 const menu = document.getElementById("menu"), stage = document.getElementById("stage"), tabs = [...menu.querySelectorAll("[role=tab]")];
-function pick(tab, focus) {
+async function pick(tab, focus) {
+  if (tab.getAttribute("aria-selected") === "true") { if (focus) tab.focus(); return; }
+  const next = stage.querySelector(`[data-look=${tab.dataset.look}]`), at = stage.getBoundingClientRect(), x = at.left + at.width * .5, y = at.top + at.height * .405;
+  if (calm.matches || !document.startViewTransition || y < 0 || y > innerHeight) return dress(tab, focus);
+  next.loading = "eager"; await next.decode().catch(() => {});
+  // The new look opens out of the pupil and takes the whole page with it.
+  menu.classList.add("swap");
+  const t = document.startViewTransition(() => dress(tab, focus)), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${at.width * .046}px at ${x}px ${y}px)`, `circle(${at.width * .04}px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`], offset: [0, .2, .3, 1], easing: ["ease-out", "ease-in-out", "cubic-bezier(.6,0,.2,1)"] }, { duration: 950, pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+  t.finished.finally(() => menu.classList.remove("swap"));
+}
+function dress(tab, focus) {
   menu.dataset.look = tab.dataset.look; stage.setAttribute("aria-labelledby", tab.id);
   for (const t of tabs) { const on = t === tab; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; }
   for (const i of stage.children) { const on = i.dataset.look === tab.dataset.look; i.classList.toggle("on", on); i.setAttribute("aria-hidden", !on); if (on) i.loading = "eager"; }
@@ -215,5 +226,76 @@ whileSeen(snow, dt => {
   }
 });
 
-const nav = document.querySelector("nav"), over = () => nav.classList.toggle("over", scrollY > innerHeight * .75);
-addEventListener("scroll", over, { passive: true }); over();
+// ---- from one place to another: the eye shuts over the page and opens somewhere else ----
+const lidsOver = document.createElement("canvas"); lidsOver.id = "lids"; lidsOver.setAttribute("aria-hidden", "true"); document.body.append(lidsOver);
+const cover = lidsOver.getContext("2d");
+function paintLids(open) {
+  const [w, h] = fit(lidsOver, cover), mid = h * .5, sag = Math.min(h * .1, w * .09) * (1 - open);
+  const edge = (side, by) => { cover.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 30 - 1, y = mid + sag * (1 - u * u) + side * (h * .78 * open * (1.16 - .46 * u * u) + by); i ? cover.lineTo(i / 60 * w, y) : cover.moveTo(0, y); } };
+  for (const side of [-1, 1]) {
+    edge(side, 0); cover.lineTo(w, side < 0 ? -h : h * 2); cover.lineTo(0, side < 0 ? -h : h * 2); cover.closePath(); cover.fillStyle = "#050506"; cover.fill();
+    // folds of chrome that follow the rim
+    for (const [by, wide, light] of [[74, 46, .1], [44, 22, .26], [23, 9, .65], [9, 13, .24], [1.5, 3, 1]]) {
+      const shine = cover.createLinearGradient(0, 0, w, 0), c = (at, v) => shine.addColorStop(at, `rgba(246,246,248,${v * light})`);
+      c(0, 0); c(.16, .25); c(.36, side < 0 ? 1 : .5); c(.52, .3); c(.7, side < 0 ? .85 : 1); c(.88, .2); c(1, 0);
+      edge(side, by); cover.strokeStyle = shine; cover.lineWidth = wide; cover.stroke();
+    }
+  }
+}
+let blinking = false;
+function blink(go) {
+  if (calm.matches) return go();
+  if (blinking) return; blinking = true; lidsOver.style.display = "block";
+  let start, gone = false; const SHUT = 270, HOLD = 70, OPEN = 560;
+  const tick = now => {
+    start ??= now; const t = now - start;
+    if (t < SHUT) paintLids(1 - (t / SHUT) ** 2.2);
+    else {
+      if (!gone) { paintLids(0); gone = true; go(); start = now - SHUT; }
+      else if (t > SHUT + HOLD) { const p = (t - SHUT - HOLD) / OPEN; if (p >= 1) { lidsOver.style.display = "none"; blinking = false; return; } paintLids(p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2); }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const to = document.getElementById(a.hash.slice(1)); if (!to) return;
+  e.preventDefault();
+  blink(() => { history.pushState(null, "", a.hash); to.scrollIntoView({ behavior: "instant", block: "start" }); to.tabIndex = -1; to.focus({ preventScroll: true }); });
+});
+
+// ---- the two 3D scenes: fetched shortly before they are seen ----
+const NAMES = ["Crystals, anchors and totems", "Small helpers that work on their own", "See the players others miss", "Light, crystals and everything that shines", "The menu, its looks and your friends", "Aim and timing for close fights", "What the world does when someone falls", "Modules you marked with the middle button"];
+const soon = (el, start) => new IntersectionObserver((seen, o) => { if (seen.some(e => e.isIntersecting)) { o.disconnect(); start().catch(e => { el.closest("section").classList.add("flat"); console.error("The 3D model did not start", e); }); } }, { rootMargin: "700px" }).observe(el);
+const guiStage = document.getElementById("gui-stage"), partTabs = [...document.querySelectorAll(".parts button")];
+let model = null, wanted = 0;
+function mark(i) {
+  wanted = i; partTabs.forEach((t, n) => { t.setAttribute("aria-selected", n === i); t.tabIndex = n === i ? 0 : -1; });
+  document.getElementById("gui-line").textContent = NAMES[i]; guiStage.setAttribute("aria-labelledby", "part-" + i);
+}
+partTabs.forEach((t, i) => {
+  t.addEventListener("click", () => { mark(i); model?.show(i); });
+  t.addEventListener("keydown", e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); const n = partTabs[(i + by + 8) % 8]; n.focus(); n.click(); } });
+});
+const pictures = new Promise(done => { const look = () => ready ? done() : setTimeout(look, 60); look(); });
+soon(guiStage, async () => {
+  const [{ gui }] = await Promise.all([import("./depth.js"), pictures]), canvas = guiStage.querySelector("canvas");
+  model = await gui(canvas, { eye: new Eye(), motion: new Motion(), gaze, onSection: mark, calm: () => calm.matches });
+  guiStage.classList.add("ready"); if (wanted) model.show(wanted); whileSeen(canvas, model.draw);
+});
+const cast = document.querySelector(".cast canvas");
+soon(cast, async () => {
+  const { makers } = await import("./depth.js"), scene = await makers(cast, ["skins/qwestal.png", "skins/cefoure.png"], { mouse, calm: () => calm.matches });
+  whileSeen(cast, scene.draw);
+});
+
+const nav = document.querySelector("nav"), links = [...nav.querySelectorAll(".links a")], places = links.map(a => document.getElementById(a.hash.slice(1)));
+const spot = document.createElement("i"); spot.className = "spot"; document.body.append(spot);
+function over() {
+  nav.classList.toggle("over", scrollY > innerHeight * .75);
+  let here = -1; places.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .45) here = i; });
+  links.forEach((a, i) => i === here ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  const b = links[here]?.getBoundingClientRect(); spot.style.opacity = b?.width ? 1 : 0; if (b?.width) spot.style.transform = `translateX(${b.left + b.width / 2}px)`;
+}
+addEventListener("scroll", over, { passive: true }); addEventListener("resize", over); over();

@@ -12,15 +12,17 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<a class="skip" href="#menu">Skip to content</a>
+<a class="skip" href="#gui">Skip to content</a>
 
 <nav aria-label="Page sections">
   <a class="name" href="#top">FlipperEngine</a>
   <div class="links">
-    <a href="#menu">Menu</a>
+    <a href="#gui">Menu</a>
+    <a href="#menu">Looks</a>
     <a href="#vfx">Effects</a>
     <a href="#access">Access</a>
     <a href="#whatsnew">Updates</a>
+    <a href="#makers">Makers</a>
   </div>
 </nav>
 
@@ -31,7 +33,7 @@
     <h1>FlipperEngine</h1>
     <p class="tag">It wakes up inside your running game.<br>One owner. One computer. One eye that never looks away.</p>
     <div class="cta" id="download">
-      <a class="metal" href="#menu">Look inside</a>
+      <a class="metal" href="#gui">Look inside</a>
       <a class="glass" data-dl="windows" aria-disabled="true">Windows <small>soon</small></a>
       <a class="glass" data-dl="linux" aria-disabled="true">Linux <small>soon</small></a>
     </div>
@@ -40,11 +42,35 @@
 </header>
 
 <main>
+<section id="gui">
+  <div class="wrap head">
+    <h2>Take it apart</h2>
+    <p>The real menu, lifted out of the game. Spin it, open a section, flip a module on. Then look behind it.</p>
+  </div>
+  <div id="gui-stage" role="tabpanel" aria-labelledby="part-0">
+    <img src="gui/flat.webp" width="1200" height="675" loading="lazy" alt="The menu of FlipperEngine with the Combat section open">
+    <canvas role="img" aria-label="The menu as a 3D model. Drag to spin it."></canvas>
+  </div>
+  <div class="wrap">
+    <p id="gui-line" aria-live="polite">Crystals, anchors and totems</p>
+    <div class="parts" role="tablist" aria-label="Sections of the menu">
+      <button role="tab" id="part-0" aria-controls="gui-stage" aria-selected="true"><i style="--n:0" aria-hidden="true"></i>Combat</button>
+      <button role="tab" id="part-1" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:1" aria-hidden="true"></i>Misc</button>
+      <button role="tab" id="part-2" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:2" aria-hidden="true"></i>Render</button>
+      <button role="tab" id="part-3" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:3" aria-hidden="true"></i>VFX</button>
+      <button role="tab" id="part-4" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:4" aria-hidden="true"></i>Client</button>
+      <button role="tab" id="part-5" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:5" aria-hidden="true"></i>Sword</button>
+      <button role="tab" id="part-6" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:6" aria-hidden="true"></i>Kill Effects</button>
+      <button role="tab" id="part-7" aria-controls="gui-stage" aria-selected="false" tabindex="-1"><i style="--n:7" aria-hidden="true"></i>Starred</button>
+    </div>
+  </div>
+</section>
+
 <section id="menu" data-look="chrome">
   <div class="wrap">
     <div class="head">
       <h2>It watches back</h2>
-      <p>Every section orbits the eye, and the eye never leaves your mouse. Pick a look and the whole menu becomes something else. Every shot here was taken in the game.</p>
+      <p>Every section orbits the eye, and the eye never leaves your mouse. Pick a look and the whole page changes with it. Every shot here was taken in the game.</p>
     </div>
     <div class="stage" id="stage" role="tabpanel" aria-labelledby="look-chrome">
       <img class="on" data-look="chrome" src="img/look-chrome.webp" width="1600" height="900" alt="The menu with the chrome eye and the sections around it">
@@ -138,6 +164,17 @@
         <li>White Lily, with white flowers falling behind the menu</li>
         <li>Your player walks into the title screen from the right</li>
       </ul></article>
+    </div>
+  </div>
+</section>
+
+<section id="makers">
+  <div class="wrap">
+    <h2>Who made flipper?</h2>
+    <div class="cast">
+      <canvas role="img" aria-label="Qwestal and Cefoure in their Minecraft skins"></canvas>
+      <p>Qwestal</p>
+      <p>Cefoure</p>
     </div>
   </div>
 </section>

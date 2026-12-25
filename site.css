@@ -20,7 +20,7 @@ h2{font:640 clamp(30px,4.4vw,56px)/1.15 Anybody,sans-serif;text-wrap:balance}
 nav{position:fixed;inset:0 0 auto;z-index:50;height:64px;padding-inline:max(24px,calc(50% - 590px));display:flex;align-items:center;justify-content:space-between;transition:background .3s}
 nav.over{background:var(--room)}
 nav .name{font-size:18px}
-.links{display:flex;gap:clamp(16px,2.6vw,34px);font-size:15px;color:var(--quiet)}
+.links{display:flex;gap:clamp(16px,2.2vw,30px);font-size:15px;color:var(--quiet)}
 .links a{padding:8px 0;transition:color .2s}
 .links a:hover{color:var(--ink)}
 
@@ -41,6 +41,27 @@ h1{--x:50%;font-size:clamp(38px,8.6vw,104px);line-height:1.12;background:linear-
 .glass[aria-disabled]{color:var(--quiet);cursor:default}
 .glass small{font-size:13px;font-weight:300}
 .note{font-size:14px;color:var(--quiet);margin-top:16px}
+
+/* the menu as a model */
+#gui{padding:clamp(28px,4svh,56px) 0 clamp(80px,9vw,120px);overflow:hidden;text-align:center}
+#gui .head{margin-bottom:0}
+#gui .head p{margin-inline:auto}
+#gui-stage{position:relative;height:clamp(400px,min(100svh - 350px,56vw),820px)}
+#gui-stage>*{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
+#gui-stage>img{inset:0;margin:auto;width:min(80%,900px);height:auto;border-radius:20px;opacity:.5}
+#gui-stage canvas{inset:-44px 0;height:calc(100% + 88px);opacity:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+#gui-stage canvas:active{cursor:grabbing!important}
+#gui-stage.ready canvas{opacity:1}
+#gui-stage.ready>img{opacity:0;pointer-events:none}
+#gui-line,.parts{position:relative}
+.flat #gui-stage>img{opacity:1}
+.flat .parts,.flat #gui-line{display:none}
+#gui-line{color:var(--quiet);min-height:1.65em}
+.parts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin-top:18px}
+.parts button{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 17px 0 13px;font:400 15px Host,sans-serif;color:var(--quiet);background:none;border:0;border-radius:15px;cursor:pointer;transition:color .25s,background .25s}
+.parts button:not([aria-selected=true]):hover{color:var(--ink)}
+.parts i{width:22px;height:22px;background:currentColor;-webkit-mask:url(gui/icons.png) calc(var(--n)*-22px) 0/176px 22px;mask:url(gui/icons.png) calc(var(--n)*-22px) 0/176px 22px}
+.parts [aria-selected=true]{color:#0e0e10;font-weight:500;background:linear-gradient(164deg,#fff,#ececee 30%,#b0b1b5 58%,#e2e2e5 70%,#f8f8fa)}
 
 /* the menu and its looks: the whole section takes the colours of the look */
 #menu{--paper:#050506;padding:clamp(80px,9vw,120px) 0;background:var(--paper);color:var(--ink);transition:background .7s var(--out),color .4s}
@@ -94,6 +115,20 @@ figcaption b{display:block;color:var(--ink);font-weight:500;font-size:20px}
 .log h3 small{display:block;font:300 14px/1.8 Host,sans-serif;color:var(--quiet)}
 .log ul{list-style:none;display:grid;gap:10px;color:#cfd0d4;max-width:68ch}
 
+/* the people */
+#makers{padding:clamp(40px,6vw,80px) 0 clamp(60px,8vw,110px);text-align:center;overflow:hidden}
+.cast{display:grid;grid-template-columns:1fr 1fr;max-width:900px;margin:10px auto 0}
+.cast canvas{grid-column:1/3;width:100%;height:clamp(320px,min(62svh,92vw),580px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cast p{font:640 clamp(22px,3vw,34px)/1.3 Anybody,sans-serif}
+
+/* the lids that shut between two places, and the iris that opens a new look */
+#lids{position:fixed;inset:0;width:100%;height:100%;z-index:80;pointer-events:none;display:none}
+.spot{position:fixed;top:47px;left:0;z-index:51;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px 3px rgba(255,255,255,.55);opacity:0;transition:transform .7s var(--out),opacity .3s;pointer-events:none}
+.links [aria-current]{color:var(--ink)}
+.swap,.swap *{transition:none!important}
+::view-transition-group(root){animation-duration:.95s}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
 footer{text-align:center;padding:20px 24px 70px;color:var(--quiet);font-size:15px}
 footer canvas{width:min(420px,78vw);margin:0 auto -14px;cursor:pointer}
 footer .name{font-size:26px;color:var(--ink);margin-bottom:6px}
@@ -102,6 +137,8 @@ footer .name{font-size:26px;color:var(--ink);margin-bottom:6px}
   body{font-size:16px}
   .links a:nth-child(n+3){display:none}
   .stage,.looks{width:100%}
+  #gui-stage{height:86vw;min-height:330px}
+  .parts button{padding:0 13px 0 10px;font-size:14px;min-height:44px}
   .looks{grid-template-columns:1fr 1fr}
   .trio{grid-template-columns:1fr;grid-template-rows:none}
   .trio .tall{grid-row:auto}
