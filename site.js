@@ -10,6 +10,8 @@ for (const a of document.querySelectorAll("[data-dl]")) {
 }
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const moves = !calm.matches;
+if (moves) document.documentElement.classList.add("moves");
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const easeOut = t => 1 - (1 - clamp(t)) ** 4;
 
@@ -111,7 +113,7 @@ const rays = (() => {
 const glow = (g, x, y, size, alpha) => { if (alpha > .004) { g.globalAlpha = clamp(alpha); g.drawImage(halo, x - size / 2, y - size / 2, size, size); g.globalAlpha = 1; } };
 
 const hero = new Eye(), motion = new Motion();
-let ready = false, age = 0, awake = 0, along = 0, pace = .35, shine = 0, alert = false, fright = 0, darts = [0, 0], dartAt = 0;
+let ready = false, rush = 0, age = 0, awake = 0, along = 0, pace = .35, shine = 0, alert = false, fright = 0, darts = [0, 0], dartAt = 0;
 
 function ring(g, front, cx, cy, size, open) {
   const wide = size * .597, tall = size * .171, X = a => cx + Math.sin(a) * wide, Y = a => cy + size * .009 + Math.cos(a) * tall - Math.sin(a) * wide * .15;
@@ -146,7 +148,7 @@ function paintRoom(dt) {
     // Shut until its pictures are here, then it wakes. It shuts again as the page leaves it.
     const target = awake < .5 ? .01 : fright ? 1 : (alert ? .86 : .62) * (1 - gone) + .01;
     motion.step(dt, target, fright ? darts : gaze(cx, cy + top), alert || fright ? .8 : 1, fright ? 900 : awake < 1.6 ? 60 : 90);
-    pace += ((fright ? 7.5 : alert ? 2.2 : .35) - pace) * (1 - Math.exp(-dt * 2.6)); shine += ((alert || fright ? 1 : 0) - shine) * (1 - Math.exp(-dt * 5)); along += pace * dt;
+    pace += ((fright ? 7.5 : alert ? 2.2 : .35) - pace) * (1 - Math.exp(-dt * 2.6)); shine += ((alert || fright ? 1 : 0) - shine) * (1 - Math.exp(-dt * 5)); along += (pace + Math.abs(rush) * 1.6) * dt;
     room.parentElement.style.setProperty("--sheen", (motion.y * 7 + motion.x * 4).toFixed(1) + "%");
   }
   const lit = clamp(motion.open * motion.blink / .62, 0, 1.4);
@@ -178,7 +180,7 @@ Promise.all([...Array.from({ length: FRAMES }, (_, i) => load("lids-" + String(i
     const g = c.getContext("2d"), want = +c.dataset.open, m = new Motion(); c.width = WIDTH; c.height = HEIGHT;
     m.next = 2 + Math.random() * 4;
     whileSeen(c, dt => {
-      if (calm.matches) m.open = want; else { const b = c.getBoundingClientRect(); m.step(dt, want, gaze(b.left + b.width / 2, b.top + b.height / 2)); }
+      if (calm.matches) m.open = want; else { const b = c.getBoundingClientRect(); m.step(dt, want * clamp((innerHeight * .92 - b.top - b.height / 2) / (innerHeight * .38)) + .008, gaze(b.left + b.width / 2, b.top + b.height / 2)); }
       g.globalCompositeOperation = "copy"; g.drawImage(m.paint(one), 0, 0);
     });
   }
@@ -221,7 +223,7 @@ let wind = 0;
 whileSeen(snow, dt => {
   const [w, h] = fit(snow, sg); wind += dt;
   for (const f of flakes) {
-    f[1] += dt * .055 * (.4 + f[2]); if (f[1] > 1.02) { f[1] = -.02; f[0] = Math.random(); }
+    f[1] += dt * (.055 - rush * .11) * (.4 + f[2]); if (f[1] > 1.02) { f[1] = -.02; f[0] = Math.random(); } else if (f[1] < -.04) { f[1] = 1.02; f[0] = Math.random(); }
     sg.fillStyle = `rgba(255,255,255,${.75 * clamp(f[2], .2, .9) * clamp(Math.min(f[1] * 5, (1 - f[1]) * 5))})`; sg.beginPath(); sg.arc((f[0] + Math.sin(wind * .5 + f[3]) * .012) * w, f[1] * h, .8 + 1.9 * f[2], 0, 7); sg.fill();
   }
 });
@@ -293,9 +295,51 @@ soon(cast, async () => {
 const nav = document.querySelector("nav"), links = [...nav.querySelectorAll(".links a")], places = links.map(a => document.getElementById(a.hash.slice(1)));
 const spot = document.createElement("i"); spot.className = "spot"; document.body.append(spot);
 function over() {
+  nav.style.setProperty("--read", clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
   nav.classList.toggle("over", scrollY > innerHeight * .75);
   let here = -1; places.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .45) here = i; });
   links.forEach((a, i) => i === here ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
   const b = links[here]?.getBoundingClientRect(); spot.style.opacity = b?.width ? 1 : 0; if (b?.width) spot.style.transform = `translateX(${b.left + b.width / 2}px)`;
 }
-addEventListener("scroll", over, { passive: true }); addEventListener("resize", over); over();
+
+// ---- everything opens the way the eye does, while it comes up the page ----
+const openers = moves ? [...document.querySelectorAll(".head, #makers .wrap, .trio figure, .looks, .parts, .steps li, .log article, .cast, footer")] : [];
+const opened = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { e.target.classList.add("seen"); opened.unobserve(e.target); } }, { rootMargin: "0px 0px -14% 0px", threshold: .05 });
+for (const el of openers) { el.classList.add("shut"); opened.observe(el); }
+document.querySelectorAll(".parts button, .looks button, .log li").forEach(el => el.style.setProperty("--i", [...el.parentElement.children].indexOf(el)));
+// These follow the scroll itself, forward and back.
+const follow = moves ? [[guiStage, .98, .5], [stage, .98, .5], [document.querySelector(".dusk"), 1, 1.6], [document.getElementById("christmas"), 1, 1.6]] : [];
+let asked = false, wasAt = scrollY, wasWhen = 0;
+function scrolled(now) {
+  asked = false; over();
+  const tops = follow.map(([el]) => el.getBoundingClientRect().top);
+  follow.forEach(([el, from, way], i) => { const p = clamp((innerHeight * from - tops[i]) / (innerHeight * way)); el.style.setProperty("--p", p.toFixed(4)); el.classList.toggle("whole", p === 1); });
+  const dt = Math.max(8, now - wasWhen); if (dt < 200) rush += (clamp((scrollY - wasAt) / dt / 2.2, -2.5, 2.5) - rush) * .35; wasAt = scrollY; wasWhen = now;
+}
+const ask = () => { if (!asked) { asked = true; requestAnimationFrame(scrolled); } };
+addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); addEventListener("load", ask); scrolled(0);
+if (moves) setInterval(() => { if (Math.abs(rush) > .002 && performance.now() - wasWhen > 40) rush *= .8; }, 40);
+
+// ---- every press: the button gives way, and an iris bursts open under the finger ----
+const PRESS = "a, button";
+function burst(x, y, el) {
+  const i = document.createElement("i"), b = el.getBoundingClientRect(), light = el.matches(".metal, .parts [aria-selected=true]");
+  i.className = "burst"; i.setAttribute("aria-hidden", "true"); i.style.cssText = `left:${x}px;top:${y}px;color:${getComputedStyle(el.closest("section") || document.body).color};--size:${clamp(b.width * 1.3, 130, 260)}px`;
+  document.body.append(i); i.onanimationend = e => { if (e.target === i) i.remove(); };
+  // and a wave of light runs through the button itself
+  const wave = document.createElement("span"); wave.className = "wave"; wave.setAttribute("aria-hidden", "true"); wave.style.cssText = `--x:${x - b.left}px;--y:${y - b.top}px;color:${light ? "#0e0e10" : "currentColor"}`;
+  if (el.matches(".metal, .glass, .parts button")) { el.append(wave); wave.onanimationend = () => wave.remove(); }
+}
+if (moves) {
+  let held = null;
+  const let_go = () => { if (!held) return; const el = held; held = null; el.animate([{ scale: .93 }, { scale: 1.045, offset: .38 }, { scale: .988, offset: .68 }, { scale: 1 }], { duration: 520, easing: "ease-out" }); el.classList.remove("held"); };
+  addEventListener("pointerdown", e => { const el = e.button === 0 && e.target.closest?.(PRESS); if (!el) return; let_go(); held = el; el.classList.add("held"); burst(e.clientX, e.clientY, el); }, { passive: true });
+  for (const end of ["pointerup", "pointercancel", "blur"]) addEventListener(end, let_go);
+  // From the keyboard there is no finger: it opens in the middle.
+  addEventListener("click", e => { const el = e.detail === 0 && e.target.closest?.(PRESS); if (!el) return; const b = el.getBoundingClientRect(); held = el; burst(b.left + b.width / 2, b.top + b.height / 2, el); let_go(); }, true);
+}
+for (const a of document.querySelectorAll("[data-dl]")) a.addEventListener("click", () => {
+  if (!a.href || a.classList.contains("sent")) return;
+  const label = a.firstChild, name = label.data; a.style.minWidth = a.offsetWidth + "px"; a.classList.add("sent"); label.data = "Starting"; if (moves) fright = 1.1;
+  setTimeout(() => { label.data = name; a.classList.remove("sent"); a.style.minWidth = ""; }, 2600);
+});
