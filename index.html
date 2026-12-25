@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050506">
-<title>FlipperEngine — كلاينت ماينكرافت</title>
-<meta name="description" content="كلاينت إنجكتبل لماينكرافت 1.21.1 و1.21.11. نسختك مربوطة بحسابك وجهازك، بموافقة المالك.">
+<title>FlipperEngine: a Minecraft client</title>
+<meta name="description" content="An injectable client for Minecraft 1.21.1 and 1.21.11. Your copy belongs to your account and your computer, and the owner lets you in.">
 <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/host.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="img/mark.png">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<a class="skip" href="#menu">تجاوز إلى المحتوى</a>
+<a class="skip" href="#menu">Skip to content</a>
 
-<nav aria-label="أقسام الصفحة">
-  <a class="name" href="#top" lang="en" dir="ltr">FlipperEngine</a>
+<nav aria-label="Page sections">
+  <a class="name" href="#top">FlipperEngine</a>
   <div class="links">
-    <a href="#menu">القائمة</a>
-    <a href="#vfx">التأثيرات</a>
-    <a href="#access">طريقة الدخول</a>
-    <a href="#whatsnew">التحديثات</a>
+    <a href="#menu">Menu</a>
+    <a href="#vfx">Effects</a>
+    <a href="#access">Access</a>
+    <a href="#whatsnew">Updates</a>
   </div>
 </nav>
 
@@ -28,14 +28,14 @@
   <canvas id="room" aria-hidden="true"></canvas>
   <div id="eye" aria-hidden="true"></div>
   <div class="intro">
-    <h1 lang="en" dir="ltr">FlipperEngine</h1>
-    <p class="tag">كلاينت ماينكرافت يندمج مع لعبتك وهي شغّالة.<br>نسختك لك وحدك، على جهازك وحده.</p>
+    <h1>FlipperEngine</h1>
+    <p class="tag">It wakes up inside your running game.<br>One owner. One computer. One eye that never looks away.</p>
     <div class="cta" id="download">
-      <a class="metal" href="#menu">شوفه من الداخل</a>
-      <a class="glass" data-dl="windows" aria-disabled="true">ويندوز <small>قريبًا</small></a>
-      <a class="glass" data-dl="linux" aria-disabled="true">لينكس <small>قريبًا</small></a>
+      <a class="metal" href="#menu">Look inside</a>
+      <a class="glass" data-dl="windows" aria-disabled="true">Windows <small>soon</small></a>
+      <a class="glass" data-dl="linux" aria-disabled="true">Linux <small>soon</small></a>
     </div>
-    <p class="note">ماينكرافت <bdi>1.21.1</bdi> و<bdi>1.21.11</bdi> مع Fabric</p>
+    <p class="note">Minecraft 1.21.1 and 1.21.11 with Fabric</p>
   </div>
 </header>
 
@@ -43,16 +43,16 @@
 <section id="menu" data-look="chrome">
   <div class="wrap">
     <div class="head">
-      <h2>قائمة لها عين</h2>
-      <p>الأقسام تدور حول العين، وهي تتابع الماوس. اختر ستايل وشوف القائمة تتغير كلها. الصور من داخل اللعبة.</p>
+      <h2>It watches back</h2>
+      <p>Every section orbits the eye, and the eye never leaves your mouse. Pick a look and the whole menu becomes something else. Every shot here was taken in the game.</p>
     </div>
     <div class="stage" id="stage" role="tabpanel" aria-labelledby="look-chrome">
-      <img class="on" data-look="chrome" src="img/look-chrome.webp" width="1600" height="900" alt="قائمة فليبر بالعين الكروم والأقسام حولها">
-      <img data-look="angry" src="img/look-angry.webp" width="1600" height="900" loading="lazy" alt="قائمة فليبر بستايل Angry Eye">
-      <img data-look="white" src="img/look-white.webp" width="1600" height="900" loading="lazy" alt="قائمة فليبر بستايل White Eye">
-      <img data-look="flowers" src="img/look-flowers.webp" width="1600" height="900" loading="lazy" alt="قائمة فليبر بستايل Anime Flowers">
+      <img class="on" data-look="chrome" src="img/look-chrome.webp" width="1600" height="900" alt="The menu with the chrome eye and the sections around it">
+      <img data-look="angry" src="img/look-angry.webp" width="1600" height="900" loading="lazy" alt="The menu in the Angry Eye look">
+      <img data-look="white" src="img/look-white.webp" width="1600" height="900" loading="lazy" alt="The menu in the White Eye look">
+      <img data-look="flowers" src="img/look-flowers.webp" width="1600" height="900" loading="lazy" alt="The menu in the Anime Flowers look">
     </div>
-    <div class="looks" role="tablist" aria-label="ستايلات القائمة" dir="ltr">
+    <div class="looks" role="tablist" aria-label="Looks of the menu">
       <button id="look-chrome" role="tab" aria-controls="stage" aria-selected="true" data-look="chrome"><img src="img/thumb-chrome.webp" width="320" height="180" alt="">Chrome Eye</button>
       <button id="look-angry" role="tab" aria-controls="stage" aria-selected="false" tabindex="-1" data-look="angry"><img src="img/thumb-angry.webp" width="320" height="180" alt="">Angry Eye</button>
       <button id="look-white" role="tab" aria-controls="stage" aria-selected="false" tabindex="-1" data-look="white"><img src="img/thumb-white.webp" width="320" height="180" alt="">White Eye</button>
@@ -63,24 +63,24 @@
 
 <section id="vfx">
   <div class="dusk">
-    <img src="img/dusk.webp" width="1600" height="900" loading="lazy" alt="لاعب وقت الغروب بهالة فوق راسه وأضواء تدور حوله">
+    <img src="img/dusk.webp" width="1600" height="900" loading="lazy" alt="A player at sunset with a halo and lights circling around">
     <div class="wrap head">
-      <h2>نور ما يشوفه إلا أنت</h2>
-      <p>هالة، أضواء تدور حولك، وتوهج على جسمك. كلها عندك بس، وما توصل لأي لاعب ثاني.</p>
+      <h2>Fight like the sky is on fire</h2>
+      <p>A halo over your head, lights in orbit, a glow on your skin. It burns on your screen alone.</p>
     </div>
   </div>
   <div class="wrap trio">
     <figure class="tall">
-      <img src="img/halo.webp" width="420" height="698" loading="lazy" alt="إعدادات Halo مع معاينة حية">
-      <figcaption><b>معاينة حية</b>غيّر الستايل والحجم والتوهج، وشوف النتيجة قبل ترجع للعبة.</figcaption>
+      <img src="img/halo.webp" width="420" height="698" loading="lazy" alt="Halo settings with a live preview">
+      <figcaption><b>Shape your own legend</b>Style, size, glow. Your character wears every change the moment you make it.</figcaption>
     </figure>
     <figure>
-      <img src="img/night.webp" width="1000" height="860" loading="lazy" alt="دائرة نور على الأرض بعد القفزة">
-      <figcaption><b lang="en" dir="ltr">Jump Circles</b>دائرة نور تنفتح على الأرض مع كل قفزة.</figcaption>
+      <img src="img/night.webp" width="1000" height="860" loading="lazy" alt="A ring of light on the ground after a jump">
+      <figcaption><b>Land like thunder</b>Jump Circles split the ground with light every time you leave it.</figcaption>
     </figure>
     <figure class="wide">
-      <img src="img/keys.webp" width="660" height="250" loading="lazy" alt="كيبورد وماوس مضيئين على الشاشة">
-      <figcaption><b lang="en" dir="ltr">Keystrokes</b>كيبوردك وماوسك على الشاشة، يضوون مع كل ضغطة.</figcaption>
+      <img src="img/keys.webp" width="660" height="250" loading="lazy" alt="A glowing keyboard and mouse on the screen">
+      <figcaption><b>Every press leaves a mark</b>Keystrokes puts your keyboard and mouse on screen and lights up with your hands.</figcaption>
     </figure>
   </div>
 </section>
@@ -88,55 +88,55 @@
 <section id="access">
   <div class="wrap">
     <div class="head">
-      <h2>العين ما تفتح لأي أحد</h2>
-      <p>كل نسخة تحتاج موافقة، وتشتغل على جهاز واحد.</p>
+      <h2>It does not open for everyone</h2>
+      <p>No approval, no client. Every copy is bound to a single computer.</p>
     </div>
     <ol class="steps">
-      <li><canvas data-open="0" width="480" height="320" aria-hidden="true"></canvas><h3>نزّل وافتح</h3><p>حمّل البرنامج لنظامك وافتحه. العين نايمة، وشاشة الدخول قدامك.</p></li>
-      <li><canvas data-open=".26" width="480" height="320" aria-hidden="true"></canvas><h3>سجّل وانتظر</h3><p>حساب باسم وكلمة سر، وطلبك يوصل للمالك.</p></li>
-      <li><canvas data-open=".92" width="480" height="320" aria-hidden="true"></canvas><h3>المالك يسمح لك</h3><p>يوافق ويحدد المدة، وينزل لك الكلاينت مشفّر على جهازك.</p></li>
+      <li><canvas data-open="0" width="480" height="320" aria-hidden="true"></canvas><h3>Find it asleep</h3><p>Download it for your system and open it. The eye is shut and waiting for a name.</p></li>
+      <li><canvas data-open=".26" width="480" height="320" aria-hidden="true"></canvas><h3>Make it stir</h3><p>Choose a name and a password. Your request goes straight to the owner.</p></li>
+      <li><canvas data-open=".92" width="480" height="320" aria-hidden="true"></canvas><h3>Watch it open</h3><p>The owner approves you and sets your days. The client arrives encrypted, for your computer only.</p></li>
     </ol>
   </div>
 </section>
 
 <section id="christmas">
-  <img src="img/christmas.jpg" width="1280" height="720" loading="lazy" alt="غابة ثلجية بالليل فيها شجرة مضيئة وبيت صغير">
+  <img src="img/christmas.jpg" width="1280" height="720" loading="lazy" alt="A snowy forest at night with a lit tree and a small house">
   <canvas id="snow" aria-hidden="true"></canvas>
   <div class="wrap head">
-    <h2>ثيم الكريسماس</h2>
-    <p>غابة ثلجية بالليل، تشغّله وتطفيه كخيار. جاي مع <bdi>VFX 1.0.3</bdi>.</p>
+    <h2>Winter has eyes too</h2>
+    <p>The Christmas theme turns your menu into a frozen forest at night. Coming with VFX 1.0.3.</p>
   </div>
 </section>
 
 <section id="whatsnew">
   <div class="wrap">
-    <div class="head"><h2>التحديثات</h2></div>
+    <div class="head"><h2>Sharper every version</h2></div>
     <div class="log">
-      <article><h3><bdi>VFX 1.0.3</bdi><small>الجاية</small></h3><ul>
-        <li>ثيم كريسماس كامل للكلاينت، خيار تشغّله وتطفيه</li>
-        <li>نظام اشتراك: نسختك مربوطة بك وبجهازك، بموافقة المالك ومدة محددة</li>
-        <li>Sound HUD يشتغل مع فيديوهات يوتيوب والمتصفح، مو بس سبوتيفاي</li>
+      <article><h3><bdi>VFX 1.0.3</bdi><small>Next</small></h3><ul>
+        <li>A complete Christmas theme for the client that you switch on and off</li>
+        <li>Subscriptions: your copy belongs to you and your computer, approved by the owner for a set time</li>
+        <li>Sound HUD works with YouTube and browser videos, not only Spotify</li>
       </ul></article>
-      <article><h3><bdi>VFX 1.0.2</bdi><small>الحالية</small></h3><ul>
-        <li>العين ترحّب فيك في الطرفية: وقت التثبيت على لينكس، ومع فتح البرنامج على ويندوز</li>
+      <article><h3><bdi>VFX 1.0.2</bdi><small>Current</small></h3><ul>
+        <li>The eye greets you in the terminal: while installing on Linux, and when you open the program on Windows</li>
       </ul></article>
       <article><h3><bdi>VFX 1.0.0</bdi></h3><ul>
-        <li>نمطان جديدان للقائمة: Behind Glass و Late Night</li>
-        <li>معاينة حية لكل مودل في قسم VFX بإعداداته الحالية</li>
-        <li>White Lily أوضح بكثير، وكل الخلفيات تضبط على شاشتك بالبكسل</li>
+        <li>Behind Glass and Late Night, two new looks for the menu</li>
+        <li>A live preview for every module in the VFX section, with the settings it has right now</li>
+        <li>White Lily is drawn much sharper, and all backgrounds fit your screen pixel by pixel</li>
       </ul></article>
       <article><h3><bdi>VFX9</bdi></h3><ul>
-        <li>No Suicide في Anchor Macro و Crystal Macro: ينتظر لو الانفجار بيقتلك وما في توتم، ويكمل لما تمسك واحد</li>
-        <li>تحسينات على Hit Crystal و Crystal Macro</li>
+        <li>No Suicide, in Anchor Macro and Crystal Macro: they wait while the blast would kill you without a totem, and go on once you hold one</li>
+        <li>Improvements to Hit Crystal and Crystal Macro</li>
       </ul></article>
       <article><h3><bdi>VFX8</bdi></h3><ul>
-        <li>Doll: تلعب كدمية بورسلين لها مشيتها الخاصة، تشوفها أنت بس</li>
-        <li>Sound HUD: يعرض الأغنية أو الفيديو الشغّال بألوان غلافه، وتتحكم فيه</li>
+        <li>Doll: play as a porcelain doll with a walk of her own. Only you see her</li>
+        <li>Sound HUD: shows the song or video that plays, in the colors of its cover, and lets you control it</li>
       </ul></article>
       <article><h3><bdi>VFX7</bdi></h3><ul>
-        <li>Fullbright، و Cape بشكل كيب ماينكرافت الحقيقي وحركته</li>
-        <li>White Lily بخلفية ورد أبيض يتساقط</li>
-        <li>لاعبك يدخل شاشة البداية من اليمين ويوقف</li>
+        <li>Fullbright, and a Cape with the shape and movement of a real Minecraft cape</li>
+        <li>White Lily, with white flowers falling behind the menu</li>
+        <li>Your player walks into the title screen from the right</li>
       </ul></article>
     </div>
   </div>
@@ -145,8 +145,8 @@
 
 <footer>
   <canvas id="sleeper" width="960" height="640" aria-hidden="true"></canvas>
-  <p class="name" lang="en" dir="ltr">FlipperEngine</p>
-  <p>ما تشتغل بدون تفعيل من المالك. للاستخدام داخل اللعبة فقط.</p>
+  <p class="name">FlipperEngine</p>
+  <p>Do not wake it for nothing. It works only after the owner approves you, and only inside the game.</p>
 </footer>
 <script src="site.js" defer></script>
 </body>

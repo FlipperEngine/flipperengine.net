@@ -1,11 +1,11 @@
 @font-face{font-family:Anybody;src:url(fonts/anybody.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Alexandria;src:url(fonts/alexandria-arabic.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:Alexandria;src:url(fonts/alexandria-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Host;src:url(fonts/host.woff2) format("woff2");font-weight:300 499;font-display:swap}
+@font-face{font-family:Host;src:url(fonts/host-semibold.woff2) format("woff2");font-weight:500 700;font-display:swap}
 
 :root{--room:#050506;--ink:#f6f6f7;--quiet:#a2a3a8;--line:rgba(246,246,247,.14);--glass:rgba(22,22,25,.82);--out:cubic-bezier(.16,1,.3,1);color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
-body{background:var(--room);color:var(--ink);font:300 17px/1.85 Alexandria,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{background:var(--room);color:var(--ink);font:400 18px/1.65 Host,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 img,canvas{display:block;max-width:100%;height:auto}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:10px}
@@ -13,7 +13,7 @@ a{color:inherit;text-decoration:none}
 .skip{position:fixed;inset-block-start:-80px;inset-inline-start:16px;z-index:60;background:var(--ink);color:#0e0e10;padding:8px 18px;border-radius:12px}
 .skip:focus{inset-block-start:14px}
 h1,.name{font-family:Anybody,sans-serif;font-weight:640}
-h2{font-size:clamp(32px,5vw,60px);font-weight:600;line-height:1.3;text-wrap:balance}
+h2{font:640 clamp(30px,4.4vw,56px)/1.15 Anybody,sans-serif;text-wrap:balance}
 .head{margin-bottom:clamp(32px,5vw,56px)}
 .head p{color:var(--quiet);max-width:52ch;margin-top:14px;text-wrap:pretty}
 
@@ -52,7 +52,7 @@ h1{--x:50%;font-size:clamp(38px,8.6vw,104px);line-height:1.12;background:linear-
 .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);transition:opacity .6s,transform 1.1s var(--out)}
 .stage img.on{opacity:1;transform:none}
 .looks{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
-.looks button{font:400 15px/1.5 Alexandria,sans-serif;color:var(--quiet);background:none;border:0;cursor:pointer;text-align:left;transition:color .25s}
+.looks button{font:400 15px/1.5 Host,sans-serif;color:var(--quiet);background:none;border:0;cursor:pointer;text-align:left;transition:color .25s}
 .looks img{width:100%;border-radius:13px;margin-bottom:10px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .25s,transform .45s var(--out)}
 .looks button:hover{color:var(--ink)}
 .looks button:hover img{transform:translateY(-4px)}
@@ -72,7 +72,6 @@ figure img{width:100%;border-radius:20px;box-shadow:0 0 0 1px var(--line)}
 .trio figure:nth-child(2) img{aspect-ratio:16/10;object-position:50% 70%}
 figcaption{color:var(--quiet);margin-top:16px;font-size:16px}
 figcaption b{display:block;color:var(--ink);font-weight:500;font-size:20px}
-figcaption b[dir=ltr]{text-align:right}
 
 /* three steps, three states of the lids */
 #access{padding:clamp(40px,6vw,80px) 0 clamp(100px,13vw,170px)}
@@ -91,8 +90,8 @@ figcaption b[dir=ltr]{text-align:right}
 
 #whatsnew{padding:clamp(80px,11vw,140px) 0}
 .log article{display:grid;grid-template-columns:minmax(190px,1fr) 3fr;gap:12px 32px;padding:30px 0;border-top:1px solid var(--line)}
-.log h3{font:640 24px/1.4 Anybody,Alexandria,sans-serif}
-.log h3 small{display:block;font:300 14px/1.8 Alexandria,sans-serif;color:var(--quiet)}
+.log h3{font:640 24px/1.4 Anybody,Host,sans-serif}
+.log h3 small{display:block;font:300 14px/1.8 Host,sans-serif;color:var(--quiet)}
 .log ul{list-style:none;display:grid;gap:10px;color:#cfd0d4;max-width:68ch}
 
 footer{text-align:center;padding:20px 24px 70px;color:var(--quiet);font-size:15px}
