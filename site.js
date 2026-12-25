@@ -17,18 +17,120 @@ const easeOut = t => 1 - (1 - clamp(t)) ** 4;
 
 // ---- the eye: the same layers the program draws, lids over a ball whose iris moves on its own ----
 const FRAMES = 30, SMALL = innerWidth * Math.min(devicePixelRatio, 2) < 1000;
-const WIDTH = SMALL ? 600 : 960, HEIGHT = WIDTH / 1.5, K = WIDTH / 960, LENS = 483 * K;
+const WIDTH = SMALL ? 900 : 1440, HEIGHT = WIDTH / 1.5, K = WIDTH / 960, LENS = 483 * K;
 const DIR = `eye/${SMALL ? "s" : "l"}/`;
 const lids = [], parts = {};
 const load = name => { const i = new Image(); i.src = DIR + name + ".webp"; return i.decode().then(() => i); };
 const plane = () => { const c = document.createElement("canvas"); c.width = WIDTH; c.height = HEIGHT; return c.getContext("2d"); };
 
+// ---- the eye in 3D: a jewel of liquid metal with a front, a back and a ball inside, drawn live ----
+const SHAPE = `#version 300 es
+precision highp float; precision highp int;
+uniform float t; uniform mat3 turn; uniform int part;
+const float XI=-1.28,XO=1.28,A=-1.03,B=1.03,PI=3.14159265,D=6.5;
+float hump(float u,float k,float p){return pow(clamp(sin(PI*pow(u,k)),0.,1.),p);}
+vec2 rim(float x){float u=clamp((x-XI)/(XO-XI),0.,1.),l=.16*(.5-u)+.05*sin(2.*PI*u);return vec2(l-.74*hump(u,.93,1.55),l+.60*hump(u,1.07,1.75));}
+vec2 gap(float x){float u=clamp((x-A)/(B-A),0.,1.),l=.115*(.5-u)+.045*sin(2.*PI*u),a=l+hump(u,.90,1.05)*(.235*(1.-t)-.575*t),b=l+hump(u,1.08,1.15)*(.235*(1.-t)+.455*t);return vec2(a,max(a,b));}
+float ramp(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return (mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y)-.5)*3.;}
+float bevel(float d,float r){float q=1.-clamp(d/r,0.,1.);return r*sqrt(max(0.,1.-q*q));}
+// one column of the shape: outer edge, opening, and how steep each of them runs there
+struct Col{vec2 o,g,os,gs;};
+Col col(float x){const float e=.01;Col c;c.o=rim(x);c.g=gap(x);vec2 a=(rim(x+e)-rim(x-e))/(2.*e),b=(gap(x+e)-gap(x-e))/(2.*e);c.os=1./sqrt(1.+a*a);c.gs=1./sqrt(1.+b*b);return c;}
+float body(Col c,float y){return min((y-c.o.x)*c.os.x,(c.o.y-y)*c.os.y);}
+float hole(Col c,float x,float y){if(x<A||x>B)return -length(vec2(x<A?A-x:x-B,y-c.g.x));return min((y-c.g.x)*c.gs.x,(c.g.y-y)*c.gs.y);}
+float bulge(float x,float y){return sqrt(max(0.,.5776-min(x*x*.62+(y-.02)*(y-.02),.5625)));}
+float base(Col c,float x,float y){float w=max(body(c,y),0.);return bulge(x,y)*.62*ramp(0.,.24,w)+bevel(w,.17)*.9;}
+float high(Col c,float x,float y){
+  if(part==2)return base(c,x,y)-.06;
+  float w=max(body(c,y),0.);
+  if(part==3){float r=length(vec2(x*.86,y-.02));return bulge(x,y)*.5*ramp(0.,.24,w)+bevel(w,.17)*.8-.030*exp(-pow((r-.34)/.022,2.))-.022*exp(-pow((r-.17)/.020,2.));}
+  float h=base(c,x,y)+bevel(max(-hole(c,x,y),0.),.075)*.85;
+  float crease=c.g.x-(.085+.075*t)*pow(clamp(1.-x*x/1.0404,0.,1.),.6),fold=c.g.y+(.080+.02*t)*pow(clamp(1.-x*x/.9025,0.,1.),.6);
+  h-=.050*(1.-.72*ramp(.2,.8,t))*exp(-pow((y-crease)/(.024+.016*t),2.))*(1.-ramp(.72,1.,abs(x)))*ramp(.02,.10,w);
+  h-=.022*exp(-pow((y-fold)/.027,2.))*(1.-ramp(.55,.92,abs(x)))*ramp(.02,.10,w);
+  return h+.010*noise(vec2(x*2.1+9.,y*2.6+4.))*ramp(0.,.12,w);
+}
+`;
+const VERTEX = SHAPE + `in vec2 at; out vec2 p; out vec3 w;
+void main(){
+  float x=mix(XI,XO,.5-.5*cos(PI*at.x)),v=.5-.5*cos(PI*at.y); Col c=col(x); vec2 g=clamp(c.g,c.o.x,c.o.y);
+  float y=part==0?mix(c.o.x,g.x,v):part==1?mix(g.y,c.o.y,v):mix(c.o.x,c.o.y,v),z=high(c,x,y);
+  p=vec2(x,y); w=turn*vec3(x,-y,(part==3?-z:z)-.2);
+  float far=D-w.z; gl_Position=vec4(w.x*(D-.25)/1.5,w.y*(D-.25),-w.z*.5*far,far);
+}`;
+const FRAGMENT = SHAPE + `in vec2 p; in vec3 w; out vec4 color;
+uniform vec2 look; uniform float wide; uniform sampler2D iris,pupil,gloss;
+// a black studio with soft boxes, as polished metal shows it
+float studio(vec3 r,float bend){
+  float up=atan(r.y,length(r.xz)+1e-6)/(PI/2.)+bend,side=atan(r.x,r.z)/PI;
+  float sky=ramp(.02,.16,up)*(1.-.86*ramp(.17,.52,up)),roof=ramp(.70,.78,up)*(1.-ramp(.90,.98,up))*.95,ground=.20*ramp(.02,.55,-up)+.42*ramp(.50,.62,-up)*(1.-ramp(.70,.86,-up));
+  float left=ramp(-.52,-.44,side)*(1.-ramp(-.33,-.24,side))*ramp(-.30,.1,up)*.8,right=ramp(.60,.66,side)*(1.-ramp(.80,.88,side))*.45;
+  return clamp(.025+sky*.98+roof+ground+left+right,0.,1.15);
+}
+vec4 pick(sampler2D m,vec2 q){vec2 u=q*.5+.5;return any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1)))?vec4(0):texture(m,u);}
+void main(){
+  float x=p.x,y=p.y; vec3 eye=normalize(vec3(0,0,D)-w); Col c=col(x);
+  if(part==2){
+    vec3 v=eye*turn; vec2 slide=vec2(v.x,-v.y)/max(v.z,.25),mid=vec2(look.x*.144,.019+look.y*.081);
+    float r=length(vec2(x*.8,y-.02))/.6,n=sqrt(max(0.,1.-min(r*r,1.))),l=.055+.20*pow(n,1.5)*(.7-.35*y)+.11*exp(-pow((length(p-mid)-.50)/.13,2.));
+    // the iris lies under the cornea and the pupil deeper still, so they shift against each other as it turns
+    vec2 q=(p-slide*.10-mid)/.755; vec4 i=pick(iris,q); l=mix(l,i.r,i.a); i=pick(pupil,(p-slide*.15-mid)/(.755*wide)); l=mix(l,i.r,i.a);
+    i=pick(gloss,vec2(x/1.5,y)+vec2(look.x*.03,look.y*.025)+slide*vec2(.10,.16)); l=mix(l,i.r,i.a);
+    vec2 o=(p-mid)/.51; float k=dot(o,o); if(k<1.){vec3 m=turn*normalize(vec3(o.x*.75,-o.y*.75,1.));l+=studio(reflect(-eye,m),0.)*(.05+.5*pow(1.-max(dot(m,eye),0.),4.))*(1.-ramp(.8,1.,k));}
+    float inside=max(hole(c,x,y),0.),shade=max(exp(-max(y-c.g.x,0.)/(.055+.05*t))*.92,exp(-inside/.03)*.75);
+    color=vec4(vec3(clamp(l,0.,1.)*(1.-shade)),1); return;
+  }
+  const float e=.011; Col a=col(x-e),b=col(x+e);
+  vec2 g=vec2(high(b,x+e,y)-high(a,x-e,y),high(c,x,y+e)-high(c,x,y-e))/(2.*e);
+  vec3 n=turn*normalize(vec3(-g.x,g.y,part==3?-1.:1.)); float l=studio(reflect(-eye,n),.05*noise(vec2(x*1.3,y*1.7)+8.)),edge=body(c,y);
+  if(part<2){float h=-hole(c,x,y);l*=.35+.65*ramp(0.,.035,min(edge,h));l+=.55*exp(-pow((h-.012)/.0055,2.))*ramp(0.,.5,1.-abs(x)/1.05)*(.35+.65*ramp(-.25,.35,-y));if(x>A&&x<B)l*=1.-.9*(1.-ramp(.01,.05,t))*exp(-pow((y-c.g.x)/.010,2.));}
+  else l*=.35+.65*ramp(0.,.035,edge);
+  color=vec4(vec3(pow(clamp(l,0.,1.),1.08)),1);
+}`;
+const jewel = document.createElement("canvas"); jewel.width = WIDTH; jewel.height = HEIGHT;
+const ALONG = 160, ACROSS = 36;
+let gl = null, at3 = {};
+/** Builds the 3D eye. False where the computer has no graphics for it: then the flat pictures are used. */
+function carve() {
+  gl = jewel.getContext("webgl2", { alpha: true, antialias: true, failIfMajorPerformanceCaveat: true }); if (!gl) return false;
+  const program = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s)); }
+  gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); gl = null; return false; }
+  gl.useProgram(program);
+  const spots = [], order = [];
+  for (let j = 0; j <= ACROSS; j++) for (let i = 0; i <= ALONG; i++) spots.push(i / ALONG, j / ACROSS);
+  for (let j = 0; j < ACROSS; j++) for (let i = 0; i < ALONG; i++) { const a = j * (ALONG + 1) + i, b = a + ALONG + 1; order.push(a, a + 1, b, b, a + 1, b + 1); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(spots), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(program, "at"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  at3 = Object.fromEntries(["t", "turn", "part", "look", "wide", "iris", "pupil", "gloss"].map(n => [n, gl.getUniformLocation(program, n)]));
+  ["iris", "pupil", "gloss"].forEach((n, i) => {
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, parts[n]); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.uniform1i(at3[n], i);
+  });
+  gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, WIDTH, HEIGHT); gl.clearColor(0, 0, 0, 0); return true;
+}
+jewel.addEventListener("webglcontextlost", e => e.preventDefault());
+jewel.addEventListener("webglcontextrestored", carve);
+
 class Eye {
-  constructor() { this.out = plane(); this.lid = plane(); this.last = ""; }
-  /** open 0..1, look -1..1, pupil about 1 */
-  draw(open, lookX = 0, lookY = 0, pupil = 1) {
-    const state = [open.toFixed(4), lookX.toFixed(3), lookY.toFixed(3), pupil.toFixed(3)].join();
+  /** part: how much of the full size it is drawn in; small pictures on the page need less */
+  constructor(part = 1) { this.out = plane(); this.lid = plane(); this.last = ""; this.size(part); }
+  size(part) { this.part = gl ? part : 1; this.out.canvas.width = Math.round(WIDTH * this.part); this.out.canvas.height = Math.round(HEIGHT * this.part); this.last = ""; }
+  /** open 0..1, look -1..1, pupil about 1; yaw and pitch turn the whole eye */
+  draw(open, lookX = 0, lookY = 0, pupil = 1, yaw = 0, pitch = 0) {
+    const state = [open.toFixed(4), lookX.toFixed(3), lookY.toFixed(3), pupil.toFixed(3), yaw.toFixed(4), pitch.toFixed(4)].join();
     if (state === this.last) return this.out.canvas;
+    if (gl) {
+      if (gl.isContextLost()) return this.out.canvas;
+      const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch), o = this.out, w = o.canvas.width, h = o.canvas.height; this.last = state;
+      gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1f(at3.t, clamp(open, 0, 1.06)); gl.uniform2f(at3.look, lookX, lookY); gl.uniform1f(at3.wide, pupil);
+      gl.uniformMatrix3fv(at3.turn, false, [a, b * d, -b * c, 0, c, d, b, -a * d, a * c]);
+      for (let i = 0; i < 4; i++) { gl.uniform1i(at3.part, i); gl.drawElements(gl.TRIANGLES, ALONG * ACROSS * 6, gl.UNSIGNED_SHORT, 0); }
+      o.globalCompositeOperation = "copy"; o.drawImage(jewel, 0, HEIGHT - h, w, h, 0, 0, w, h); return o.canvas;
+    }
     this.last = state;
     const at = clamp(open) * (FRAMES - 1), i = Math.floor(at), part = at - i, l = this.lid, g = this.out;
     // Two frames added up by their share is the exact frame in between.
@@ -51,7 +153,7 @@ class Eye {
 
 /** Lids on a spring, a gaze that follows, and blinks. */
 class Motion {
-  constructor() { Object.assign(this, { open: 0, speed: 0, x: 0, y: 0, pupil: 1, wide: 0, blink: 1, next: 4, time: 0, wander: [0, 0], turn: 0 }); }
+  constructor() { Object.assign(this, { open: 0, speed: 0, x: 0, y: 0, pupil: 1, wide: 0, blink: 1, next: 4, time: 0, wander: [0, 0], turn: 0, spin: 0, spun: 0, tip: 0, held: false, lean: 0, nod: 0 }); }
   step(dt, target, look, focus = 1, stiff = 90) {
     this.time += dt;
     const damp = stiff > 300 ? 34 : 2 * Math.sqrt(stiff);
@@ -70,10 +172,16 @@ class Motion {
       if (this.time > this.turn) { this.turn = this.time + 1.2 + Math.random() * 2.6; this.wander = Math.random() < .35 ? [0, 0] : [(Math.random() - .5) * 1.5, (Math.random() - .5) * .8]; }
       look = this.wander;
     }
+    if (!this.held) {
+      this.spin += this.spun * dt; this.spun *= Math.exp(-dt * 2.4); this.tip *= Math.exp(-dt * 3);
+      if (Math.abs(this.spun) < 2.2) this.spin += (Math.round(this.spin / 6.2832) * 6.2832 - this.spin) * (1 - Math.exp(-dt * 2.6));
+    }
     const f = 1 - Math.exp(-dt * (stiff > 300 ? 40 : 8));
     this.x += (clamp(look[0], -1, 1) - this.x) * f; this.y += (clamp(look[1], -1, 1) - this.y) * f;
   }
-  paint(eye) { return eye.draw(this.open * this.blink, this.x, this.y, clamp(this.pupil, .6, 1.4)); }
+  /** One full turn, to the side it was pushed from. */
+  whirl(way = 1) { this.spun = way * 15.5; }
+  paint(eye) { return eye.draw(this.open * this.blink, this.x, this.y, clamp(this.pupil, .6, 1.4), this.x * .5 + .07 * Math.sin(this.time * .7) + this.spin + this.lean, this.y * .32 + .04 * Math.sin(this.time * .9) + this.tip + this.nod); }
 }
 
 const mouse = { x: 0, y: 0, at: -1e9 };
@@ -113,7 +221,7 @@ const rays = (() => {
 const glow = (g, x, y, size, alpha) => { if (alpha > .004) { g.globalAlpha = clamp(alpha); g.drawImage(halo, x - size / 2, y - size / 2, size, size); g.globalAlpha = 1; } };
 
 const hero = new Eye(), motion = new Motion();
-let ready = false, rush = 0, age = 0, awake = 0, along = 0, pace = .35, shine = 0, alert = false, fright = 0, darts = [0, 0], dartAt = 0;
+let ready = false, rush = 0, age = 0, awake = 0, along = 0, pace = .35, shine = 0, alert = false, fright = 0, slow = 0, darts = [0, 0], dartAt = 0;
 
 function ring(g, front, cx, cy, size, open) {
   const wide = size * .597, tall = size * .171, X = a => cx + Math.sin(a) * wide, Y = a => cy + size * .009 + Math.cos(a) * tall - Math.sin(a) * wide * .15;
@@ -140,6 +248,8 @@ function paintRoom(dt) {
   const still = calm.matches, [w, h] = fit(room, rg), at = seat.getBoundingClientRect(), top = room.getBoundingClientRect().top;
   const cx = at.left + at.width / 2, cy = at.top - top + at.height * .51, size = at.width;
   age += dt; if (ready) awake += dt;
+  // A slow computer gets a smaller eye before it gets a stuttering one.
+  if (ready && gl && !still) { slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 30 && hero.part > .4) { hero.size(hero.part - .25); slow = 0; } }
   const gone = clamp(-top / (h * .62)), opened = still ? 1 : easeOut((age - .15) / 1.3);
   if (still) { if (ready) { motion.open = .62; } }
   else {
@@ -148,6 +258,7 @@ function paintRoom(dt) {
     // Shut until its pictures are here, then it wakes. It shuts again as the page leaves it.
     const target = awake < .5 ? .01 : fright ? 1 : (alert ? .86 : .62) * (1 - gone) + .01;
     motion.step(dt, target, fright ? darts : gaze(cx, cy + top), alert || fright ? .8 : 1, fright ? 900 : awake < 1.6 ? 60 : 90);
+    motion.lean = gone * 1.5 + rush * .12; motion.nod = -gone * .55 - rush * .1;
     pace += ((fright ? 7.5 : alert ? 2.2 : .35) - pace) * (1 - Math.exp(-dt * 2.6)); shine += ((alert || fright ? 1 : 0) - shine) * (1 - Math.exp(-dt * 5)); along += (pace + Math.abs(rush) * 1.6) * dt;
     room.parentElement.style.setProperty("--sheen", (motion.y * 7 + motion.x * 4).toFixed(1) + "%");
   }
@@ -169,24 +280,34 @@ function paintRoom(dt) {
 whileSeen(room, paintRoom);
 document.getElementById("download").addEventListener("pointerover", () => alert = true);
 document.getElementById("download").addEventListener("pointerout", () => alert = false);
-seat.addEventListener("click", () => { fright = 1.5; });
+/** Lets a finger or the mouse turn an eye. A press without a pull startles it and it whirls round once. */
+function turnable(el, m, startled) {
+  let from = null, far = 0; el.style.touchAction = "pan-y"; el.style.cursor = "grab";
+  el.addEventListener("pointerdown", e => { if (e.button) return; from = [e.clientX, e.clientY]; far = 0; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointermove", e => { if (!from || calm.matches) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = [e.clientX, e.clientY]; far += Math.abs(dx) + Math.abs(dy); if (far < 7) return; m.held = true; const k = 3.6 / el.clientWidth; m.spin += dx * k; m.spun = clamp(dx * k * 45, -16, 16); if (e.pointerType === "mouse") m.tip = clamp(m.tip + dy * k, -1.1, 1.1); });
+  const end = e => { if (from && e.type === "pointerup" && far < 7 && !calm.matches) { const b = el.getBoundingClientRect(); m.whirl(e.clientX < b.left + b.width / 2 ? -1 : 1); startled?.(); } from = null; m.held = false; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+turnable(seat, motion, () => { fright = 1.5; });
 
 // ---- pictures of the eye, nearest first: it can wake while the rest is on its way ----
-Promise.all([...Array.from({ length: FRAMES }, (_, i) => load("lids-" + String(i).padStart(2, "0")).then(p => lids[i] = p)), ...["ball", "iris", "pupil", "gloss"].map(n => load(n).then(p => parts[n] = p))]).then(() => {
+const flat = () => Promise.all([...Array.from({ length: FRAMES }, (_, i) => load("lids-" + String(i).padStart(2, "0")).then(p => lids[i] = p)), load("ball").then(p => parts.ball = p)]);
+Promise.all(["iris", "pupil", "gloss"].map(n => load(n).then(p => parts[n] = p))).then(() => carve() || flat()).then(() => {
+  if (gl && moves) motion.spin = -2.7;
   ready = true;
   if (calm.matches) paintRoom(0);
-  const one = new Eye();
+  const one = new Eye(.5);
   for (const c of document.querySelectorAll(".steps canvas")) {
-    const g = c.getContext("2d"), want = +c.dataset.open, m = new Motion(); c.width = WIDTH; c.height = HEIGHT;
-    m.next = 2 + Math.random() * 4;
+    const g = c.getContext("2d"), want = +c.dataset.open, m = new Motion(); c.width = one.out.canvas.width; c.height = one.out.canvas.height;
+    m.next = 2 + Math.random() * 4; turnable(c, m);
     whileSeen(c, dt => {
-      if (calm.matches) m.open = want; else { const b = c.getBoundingClientRect(); m.step(dt, want * clamp((innerHeight * .92 - b.top - b.height / 2) / (innerHeight * .38)) + .008, gaze(b.left + b.width / 2, b.top + b.height / 2)); }
+      if (calm.matches) m.open = want; else { const b = c.getBoundingClientRect(), come = clamp((innerHeight * .98 - b.top - b.height / 2) / (innerHeight * .42)); m.lean = -2.4 * (1 - come) ** 2; m.step(dt, want * come + .008, gaze(b.left + b.width / 2, b.top + b.height / 2)); }
       g.globalCompositeOperation = "copy"; g.drawImage(m.paint(one), 0, 0);
     });
   }
-  const bed = document.getElementById("sleeper"), bg = bed.getContext("2d"), dream = new Eye(), m = new Motion(); let up = false, until = 0;
-  bed.width = WIDTH; bed.height = HEIGHT;
-  bed.addEventListener("pointerenter", () => up = true); bed.addEventListener("pointerleave", () => up = false); bed.addEventListener("click", () => until = m.time + 3);
+  const bed = document.getElementById("sleeper"), bg = bed.getContext("2d"), dream = new Eye(.6), m = new Motion(); let up = false, until = 0;
+  bed.width = dream.out.canvas.width; bed.height = dream.out.canvas.height;
+  bed.addEventListener("pointerenter", () => up = true); bed.addEventListener("pointerleave", () => up = false); turnable(bed, m, () => until = m.time + 3);
   whileSeen(bed, dt => {
     const b = bed.getBoundingClientRect(); if (!calm.matches) m.step(dt, up || m.time < until ? .6 : .012 + .012 * Math.sin(m.time * 1.5), gaze(b.left + b.width / 2, b.top + b.height / 2));
     bg.globalCompositeOperation = "copy"; bg.drawImage(m.paint(dream), 0, 0);
@@ -217,33 +338,32 @@ tabs.forEach((t, i) => {
   t.addEventListener("keydown", e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); pick(tabs[(i + by + tabs.length) % tabs.length], true); } });
 });
 
-// ---- from one place to another: the eye shuts over the page and opens somewhere else ----
-const lidsOver = document.createElement("canvas"); lidsOver.id = "lids"; lidsOver.setAttribute("aria-hidden", "true"); document.body.append(lidsOver);
-const cover = lidsOver.getContext("2d");
-function paintLids(open) {
-  const [w, h] = fit(lidsOver, cover), mid = h * .5, sag = Math.min(h * .1, w * .09) * (1 - open);
-  const edge = (side, by) => { cover.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 30 - 1, y = mid + sag * (1 - u * u) + side * (h * .78 * open * (1.16 - .46 * u * u) + by); i ? cover.lineTo(i / 60 * w, y) : cover.moveTo(0, y); } };
-  for (const side of [-1, 1]) {
-    edge(side, 0); cover.lineTo(w, side < 0 ? -h : h * 2); cover.lineTo(0, side < 0 ? -h : h * 2); cover.closePath(); cover.fillStyle = "#050506"; cover.fill();
-    // folds of chrome that follow the rim
-    for (const [by, wide, light] of [[74, 46, .1], [44, 22, .26], [23, 9, .65], [9, 13, .24], [1.5, 3, 1]]) {
-      const shine = cover.createLinearGradient(0, 0, w, 0), c = (at, v) => shine.addColorStop(at, `rgba(246,246,248,${v * light})`);
-      c(0, 0); c(.16, .25); c(.36, side < 0 ? 1 : .5); c(.52, .3); c(.7, side < 0 ? .85 : 1); c(.88, .2); c(1, 0);
-      edge(side, by); cover.strokeStyle = shine; cover.lineWidth = wide; cover.stroke();
-    }
-  }
+// ---- from one place to another: the eye comes at you, you fall through its pupil and come out somewhere else ----
+const dive = document.createElement("canvas"); dive.id = "dive"; dive.setAttribute("aria-hidden", "true"); document.body.append(dive);
+const cover = dive.getContext("2d"), diver = new Eye(), sparks = Array.from({ length: 150 }, (_, i) => [i / 150 * 6.2832 + Math.random() * .04, .05 + Math.random() ** 2 * .5, .25 + .75 * Math.random()]);
+let falling = false;
+function streaks(w, h, r, alpha) {
+  if (alpha <= 0) return; cover.lineWidth = 1.4;
+  for (const [a, long, light] of sparks) { const x = Math.cos(a), y = Math.sin(a), to = r + long * r + 12; cover.strokeStyle = `rgba(246,246,248,${alpha * light})`; cover.beginPath(); cover.moveTo(w / 2 + x * r, h / 2 + y * r); cover.lineTo(w / 2 + x * to, h / 2 + y * to); cover.stroke(); }
 }
-let blinking = false;
-function blink(go) {
+function travel(go, way, target) {
   if (calm.matches) return go();
-  if (blinking) return; blinking = true; lidsOver.style.display = "block";
-  let start, gone = false; const SHUT = 270, HOLD = 70, OPEN = 560;
+  if (falling) return; falling = true; dive.style.display = "block";
+  let start, gone = false; const IN = 620, OUT = 720;
   const tick = now => {
-    start ??= now; const t = now - start;
-    if (t < SHUT) paintLids(1 - (t / SHUT) ** 2.2);
-    else {
-      if (!gone) { paintLids(0); gone = true; go(); start = now - SHUT; }
-      else if (t > SHUT + HOLD) { const p = (t - SHUT - HOLD) / OPEN; if (p >= 1) { lidsOver.style.display = "none"; blinking = false; return; } paintLids(p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2); }
+    start ??= now; const [w, h] = fit(dive, cover), far = Math.hypot(w, h) / 2 + 4;
+    if (!gone) {
+      const p = Math.min(1, (now - start) / IN), fall = p ** 3.4;
+      cover.fillStyle = `rgba(5,5,6,${clamp(p * 2.6)})`; cover.fillRect(0, 0, w, h);
+      // Its pupil is .17 of its width and has to swallow the screen.
+      const wide = Math.min(w * .5, 620) * (.55 + .45 * easeOut(p * 2)) * Math.exp(fall * Math.log(far / (Math.min(w * .5, 620) * .085)));
+      if (ready) { cover.globalAlpha = clamp(p * 5); cover.drawImage(diver.draw(.35 + .65 * easeOut(p * 1.6), 0, 0, 1 + .15 * p, way * 2.6 * (1 - easeOut(p * 1.35)), 0), w / 2 - wide / 2, h / 2 - wide * .3396, wide, wide / 1.5); cover.globalAlpha = 1; }
+      streaks(w, h, far * (.12 + fall), clamp((p - .45) * 1.6) * .7);
+      if (p === 1) { gone = true; cover.fillStyle = "#050506"; cover.fillRect(0, 0, w, h); go(); start = performance.now() + 30; target()?.animate([{ transform: "scale(.9)" }, { transform: "none" }], { duration: OUT + 260, easing: "cubic-bezier(.16,1,.3,1)" }); }
+    } else {
+      const p = clamp((now - start) / OUT); if (p === 1) { dive.style.display = "none"; falling = false; return; }
+      const r = far * 1.05 * (p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
+      cover.fillStyle = "#050506"; cover.beginPath(); cover.rect(0, 0, w, h); cover.arc(w / 2, h / 2, Math.max(.1, r), 0, 7, true); cover.fill(); streaks(w, h, r, .85 * (1 - p));
     }
     requestAnimationFrame(tick);
   };
@@ -253,7 +373,7 @@ document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const to = document.getElementById(a.hash.slice(1)); if (!to) return;
   e.preventDefault();
-  blink(() => { history.pushState(null, "", a.hash); to.scrollIntoView({ behavior: "instant", block: "start" }); to.tabIndex = -1; to.focus({ preventScroll: true }); });
+  travel(() => { history.pushState(null, "", a.hash); to.scrollIntoView({ behavior: "instant", block: "start" }); to.tabIndex = -1; to.focus({ preventScroll: true }); }, to.getBoundingClientRect().top < 0 ? -1 : 1, () => to);
 });
 
 // ---- the two 3D scenes: fetched shortly before they are seen ----
@@ -272,7 +392,7 @@ partTabs.forEach((t, i) => {
 const pictures = new Promise(done => { const look = () => ready ? done() : setTimeout(look, 60); look(); });
 soon(guiStage, async () => {
   const [{ gui }] = await Promise.all([import("./depth.js"), pictures]), canvas = guiStage.querySelector("canvas");
-  model = await gui(canvas, { eye: new Eye(), motion: new Motion(), gaze, onSection: mark, calm: () => calm.matches });
+  model = await gui(canvas, { eye: new Eye(.6), motion: new Motion(), gaze, onSection: mark, calm: () => calm.matches });
   guiStage.classList.add("ready"); if (wanted) model.show(wanted); whileSeen(canvas, model.draw);
 });
 const cast = document.querySelector(".cast canvas");
@@ -293,7 +413,13 @@ function over() {
 
 // ---- everything opens the way the eye does, while it comes up the page ----
 const openers = moves ? [...document.querySelectorAll(".head, #makers .wrap, .trio figure, .looks, .parts, .steps li, .log article, .cast, footer")] : [];
-const opened = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { e.target.classList.add("seen"); opened.unobserve(e.target); } }, { rootMargin: "0px 0px -14% 0px", threshold: .05 });
+// It opens on the way down, and again when you come back down to it.
+const opened = new IntersectionObserver(seen => { for (const e of seen) { if (e.isIntersecting) e.target.classList.add("seen"); else if (e.boundingClientRect.top > innerHeight * .86) e.target.classList.remove("seen"); } }, { rootMargin: "0px 0px -14% 0px", threshold: [0, .05] });
+// Titles stand up letter by letter. A reader hears them whole.
+if (moves) for (const h of document.querySelectorAll("h2")) {
+  const words = h.textContent.split(" "); let n = 0; h.setAttribute("aria-label", h.textContent); h.textContent = "";
+  words.forEach((word, i) => { const w = document.createElement("span"); w.className = "word"; w.setAttribute("aria-hidden", "true"); for (const c of word) { const l = document.createElement("span"); l.className = "ch"; l.textContent = c; l.style.setProperty("--c", n++); w.append(l); } if (i) h.append(" "); h.append(w); });
+}
 for (const el of openers) { el.classList.add("shut"); opened.observe(el); }
 document.querySelectorAll(".parts button, .looks button, .log li").forEach(el => el.style.setProperty("--i", [...el.parentElement.children].indexOf(el)));
 // These follow the scroll itself, forward and back.
@@ -310,7 +436,7 @@ addEventListener("scroll", ask, { passive: true }); addEventListener("resize", a
 if (moves) setInterval(() => { if (Math.abs(rush) > .002 && performance.now() - wasWhen > 40) rush *= .8; }, 40);
 
 // ---- every press: the button gives way, and an iris bursts open under the finger ----
-const PRESS = "a, button";
+const PRESS = "a, button", SOFT = "figure, .stage, h1, h2, .log article, .steps li, .cast, footer, #eye, #gui-stage";
 function burst(x, y, el) {
   const i = document.createElement("i"), b = el.getBoundingClientRect(), light = el.matches(".metal, .parts [aria-selected=true]");
   i.className = "burst"; i.setAttribute("aria-hidden", "true"); i.style.cssText = `left:${x}px;top:${y}px;color:${getComputedStyle(el.closest("section") || document.body).color};--size:${clamp(b.width * 1.3, 130, 260)}px`;
@@ -324,6 +450,21 @@ if (moves) {
   const let_go = () => { if (!held) return; const el = held; held = null; el.animate([{ scale: .93 }, { scale: 1.045, offset: .38 }, { scale: .988, offset: .68 }, { scale: 1 }], { duration: 520, easing: "ease-out" }); el.classList.remove("held"); };
   addEventListener("pointerdown", e => { const el = e.button === 0 && e.target.closest?.(PRESS); if (!el) return; let_go(); held = el; el.classList.add("held"); burst(e.clientX, e.clientY, el); }, { passive: true });
   for (const end of ["pointerup", "pointercancel", "blur"]) addEventListener(end, let_go);
+  // What is not a button answers too: pictures sink where they are touched, titles hop, a name turns over, the lines of an update run.
+  addEventListener("click", e => {
+    if (!e.detail || e.target.closest(PRESS)) return; const el = e.target.closest(SOFT); if (!el) return; burst(e.clientX, e.clientY, el);
+    const spring = "cubic-bezier(.16,1,.3,1)", row = (list, move) => list.forEach((l, i) => l.animate(move, { duration: 620, delay: i * 26, easing: "ease-out" })), b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
+    if (el.matches("figure, .stage")) (el.querySelector("img.on") ?? el.querySelector("img")).animate([{ transform: `perspective(900px) rotateX(${-y * 34}deg) rotateY(${x * 34}deg) scale(.92)`, offset: .22, easing: "ease-out" }, { transform: `perspective(900px) rotateX(${y * 9}deg) rotateY(${-x * 9}deg) scale(1.025)`, offset: .58 }, { transform: "none" }], { duration: 760 });
+    else if (el.matches("h2")) row([...el.querySelectorAll(".ch")], [{ transform: "none" }, { transform: "perspective(500px) translateY(-.38em) rotateX(38deg)", offset: .35 }, { transform: "translateY(.05em)", offset: .7 }, { transform: "none" }]);
+    else if (el.matches("h1")) el.animate([{ transform: "perspective(900px) rotateX(0)" }, { transform: "perspective(900px) rotateX(360deg)" }], { duration: 1100, easing: spring });
+    else if (el.matches(".log article")) row([...el.querySelectorAll("li")], [{ transform: "none" }, { transform: "translateX(16px)", offset: .35 }, { transform: "none" }]);
+    if (e.target.matches(".cast p, footer .name")) e.target.animate([{ transform: "perspective(900px) rotateY(0)" }, { transform: "perspective(900px) rotateY(360deg)" }], { duration: 1100, easing: spring });
+  });
+  // Pictures lean towards the mouse.
+  for (const el of document.querySelectorAll("figure, .stage")) {
+    el.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const b = el.getBoundingClientRect(); el.style.setProperty("--ry", ((e.clientX - b.left) / b.width - .5) * 9 + "deg"); el.style.setProperty("--rx", ((e.clientY - b.top) / b.height - .5) * -9 + "deg"); });
+    el.addEventListener("pointerleave", () => { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
+  }
   // From the keyboard there is no finger: it opens in the middle.
   addEventListener("click", e => { const el = e.detail === 0 && e.target.closest?.(PRESS); if (!el) return; const b = el.getBoundingClientRect(); held = el; burst(b.left + b.width / 2, b.top + b.height / 2, el); let_go(); }, true);
 }
