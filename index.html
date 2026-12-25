@@ -3,237 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050506">
 <title>FlipperEngine — كلاينت ماينكرافت</title>
-<meta name="description" content="كلاينت إنجكتبل لماينكرافت. تشغّله على حسابك، ونسختك مربوطة بك وحدك، بموافقة المالك.">
-<style>
-  :root{
-    --void:#08080a; --panel:#0f0f12; --panel2:#141418; --line:#1e1e24;
-    --ink:#f3f1ec; --mute:#8a8a93; --faint:#5a5a63;
-    --gold:#e9c877; --ease:cubic-bezier(.23,1,.32,1);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{
-    background:var(--void); color:var(--ink);
-    font-family:"SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;
-    line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden;
-  }
-  a{color:inherit;text-decoration:none}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-
-  /* top bar */
-  nav{position:sticky;top:0;z-index:40;background:rgba(8,8,10,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;align-items:center;gap:14px;height:64px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
-  .brand svg{width:30px;height:30px}
-  nav .links{margin-inline-start:auto;display:flex;gap:26px;font-size:15px;color:var(--mute)}
-  nav .links a{transition:color .15s}
-  nav .links a:hover{color:var(--ink)}
-  @media(max-width:620px){nav .links{display:none}}
-
-  /* hero */
-  header{position:relative;text-align:center;padding:92px 0 76px;overflow:hidden}
-  header::before{content:"";position:absolute;inset:-30% 0 auto 0;height:620px;z-index:0;
-    background:radial-gradient(60% 55% at 50% 30%,rgba(255,255,255,.05),transparent 70%)}
-  .eye-stage{position:relative;z-index:1;width:min(360px,74vw);margin:0 auto 10px;filter:drop-shadow(0 0 40px rgba(255,255,255,.08))}
-  .ver{display:inline-block;font-size:13px;letter-spacing:3px;color:var(--mute);border:1px solid var(--line);
-    border-radius:30px;padding:5px 15px;margin-bottom:22px}
-  h1{font-size:clamp(44px,9vw,86px);font-weight:800;letter-spacing:-1px;line-height:1;position:relative;z-index:1}
-  .tag{font-size:clamp(17px,2.4vw,21px);color:var(--mute);max-width:560px;margin:20px auto 0;position:relative;z-index:1}
-  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:38px;position:relative;z-index:1}
-  .btn{display:inline-flex;align-items:center;gap:11px;font-size:16px;font-weight:650;padding:14px 26px;border-radius:13px;
-    transition:transform .14s var(--ease),background .15s,border-color .15s;border:1px solid transparent}
-  .btn:active{transform:scale(.97)}
-  .btn.win{background:var(--ink);color:#0a0a0a}
-  .btn.win:hover{background:#fff}
-  .btn.lin{background:transparent;color:var(--ink);border-color:var(--line)}
-  .btn.lin:hover{border-color:#39393f}
-  .btn svg{width:20px;height:20px}
-  .note{margin-top:20px;font-size:14px;color:var(--faint);position:relative;z-index:1}
-  .note b{color:var(--mute);font-weight:600}
-
-  section{padding:76px 0;border-top:1px solid var(--line)}
-  .kicker{font-size:14px;color:var(--gold);margin-bottom:10px;font-weight:600}
-  h2{font-size:clamp(26px,4vw,38px);font-weight:750;letter-spacing:-.4px;margin-bottom:8px}
-  .lead{color:var(--mute);max-width:560px;margin-bottom:40px}
-
-  /* access steps */
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  @media(max-width:760px){.steps{grid-template-columns:1fr}}
-  .step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 24px}
-  .step .n{font-size:14px;color:var(--faint);font-variant-numeric:tabular-nums;border:1px solid var(--line);
-    width:34px;height:34px;border-radius:9px;display:grid;place-items:center;margin-bottom:16px}
-  .step h3{font-size:19px;margin-bottom:7px}
-  .step p{color:var(--mute);font-size:15px}
-
-  /* shots */
-  .shots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:760px){.shots{grid-template-columns:1fr}}
-  .shot{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
-  .shot img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
-  .shot .cap{padding:16px 18px}
-  .shot .cap h3{font-size:17px;margin-bottom:3px}
-  .shot .cap p{color:var(--mute);font-size:14px}
-  .flag{position:absolute;inset-block-start:14px;inset-inline-start:14px;background:var(--gold);color:#1a1405;
-    font-size:12px;font-weight:700;padding:4px 11px;border-radius:20px}
-  .shot.wide{grid-column:1 / -1}
-
-  /* changelog */
-  .log{display:flex;flex-direction:column;gap:2px}
-  .rel{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:22px 0;border-top:1px solid var(--line)}
-  .rel:first-child{border-top:0}
-  @media(max-width:620px){.rel{grid-template-columns:1fr;gap:8px}}
-  .rel .v{font-weight:750;font-size:18px;position:sticky}
-  .rel .v small{display:block;color:var(--faint);font-size:13px;font-weight:400;margin-top:2px}
-  .rel ul{list-style:none;display:flex;flex-direction:column;gap:9px}
-  .rel li{color:var(--mute);font-size:15px;position:relative;padding-inline-start:20px}
-  .rel li::before{content:"";position:absolute;inset-inline-start:0;top:11px;width:7px;height:7px;border-radius:50%;background:var(--faint)}
-  .rel li.add::before{background:var(--ink)}
-  .rel li.add{color:var(--ink)}
-
-  footer{border-top:1px solid var(--line);padding:46px 0 60px;text-align:center;color:var(--faint);font-size:14px}
-  footer .brand{justify-content:center;margin-bottom:14px;color:var(--mute)}
-  footer p{max-width:440px;margin:0 auto}
-
-  /* the eye: one look-around on load, then rest */
-  #lid-top,#lid-bot{transform-origin:center;animation:blink 6s var(--ease) 1.4s infinite}
-  #iris{transform-origin:260px 170px;animation:look 9s var(--ease) 1s infinite}
-  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.06)}}
-  @keyframes look{0%,18%{transform:translate(0,0)}30%,44%{transform:translate(26px,-6px)}
-    58%,72%{transform:translate(-24px,4px)}84%,100%{transform:translate(0,0)}}
-  @media(prefers-reduced-motion:reduce){#lid-top,#lid-bot,#iris{animation:none}}
-  @media(hover:hover){.shot:hover img{transform:scale(1.03)}}
-  .shot img{transition:transform .5s var(--ease)}
-</style>
+<meta name="description" content="كلاينت إنجكتبل لماينكرافت 1.21.1 و1.21.11. نسختك مربوطة بحسابك وجهازك، بموافقة المالك.">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="img/mark.png">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#menu">تجاوز إلى المحتوى</a>
 
-<nav><div class="wrap">
-  <div class="brand">
-    <svg viewBox="0 0 64 44" fill="none"><ellipse cx="32" cy="22" rx="29" ry="17" stroke="#f3f1ec" stroke-width="3"/><circle cx="32" cy="22" r="9" fill="#f3f1ec"/><circle cx="35" cy="19" r="2.6" fill="#08080a"/></svg>
-    FlipperEngine
-  </div>
+<nav aria-label="أقسام الصفحة">
+  <a class="name" href="#top" lang="en" dir="ltr">FlipperEngine</a>
   <div class="links">
-    <a href="#download">التحميل</a>
+    <a href="#menu">القائمة</a>
+    <a href="#vfx">التأثيرات</a>
     <a href="#access">طريقة الدخول</a>
-    <a href="#whatsnew">الجديد</a>
+    <a href="#whatsnew">التحديثات</a>
   </div>
-</div></nav>
+</nav>
 
-<header id="download"><div class="wrap">
-  <div class="eye-stage">
-    <svg viewBox="0 0 520 340" fill="none" aria-label="FlipperEngine">
-      <ellipse cx="260" cy="170" rx="230" ry="128" stroke="#f3f1ec" stroke-width="6"/>
-      <g id="iris">
-        <circle cx="260" cy="170" r="78" fill="url(#ir)"/>
-        <circle cx="260" cy="170" r="34" fill="#0c0c0f"/>
-        <circle cx="274" cy="156" r="9" fill="#f3f1ec"/>
-      </g>
-      <path id="lid-top" d="M30 170 A230 128 0 0 1 490 170 L490 150 A230 150 0 0 0 30 150 Z" fill="#08080a"/>
-      <path id="lid-bot" d="M30 170 A230 128 0 0 0 490 170 L490 190 A230 150 0 0 1 30 190 Z" fill="#08080a"/>
-      <defs><radialGradient id="ir" cx="42%" cy="40%" r="70%">
-        <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfcfd6"/>
-      </radialGradient></defs>
-    </svg>
-  </div>
-  <div class="ver">VFX&nbsp;1.0.3</div>
-  <h1>FlipperEngine</h1>
-  <p class="tag">كلاينت إنجكتبل لماينكرافت. تشغّله على حسابك، ونسختك مربوطة بك وحدك.</p>
-  <div class="cta">
-    <a class="btn win" href="#" data-dl="windows">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
-      تحميل لويندوز
-    </a>
-    <a class="btn lin" href="#" data-dl="linux">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-2 0-3 2-3 4 0 1.5-1.5 2.5-2 4.5S5 16 6 18c.5 1 1 2 1.5 3h9c.5-1 1-2 1.5-3 1-2 .5-4.5 0-6.5S15 7.5 15 6c0-2-1-4-3-4z"/></svg>
-      تحميل للينكس
-    </a>
-  </div>
-  <p class="note">يدعم ماينكرافت <b>1.21.1</b> و<b>1.21.11</b> · لأول تشغيل تحتاج حساب وموافقة المالك</p>
-</div></header>
-
-<section id="access"><div class="wrap">
-  <div class="kicker">طريقة الدخول</div>
-  <h2>ثلاث خطوات، وتلعب</h2>
-  <p class="lead">النسخة ما تشتغل لأي أحد لحاله — لازم موافقة، ومربوطة بجهاز واحد.</p>
-  <div class="steps">
-    <div class="step"><div class="n">١</div><h3>نزّل وافتح</h3><p>حمّل البرنامج لنظامك وافتحه. يطلع لك العين وشاشة الدخول.</p></div>
-    <div class="step"><div class="n">٢</div><h3>سجّل، والنسخة تنتظر</h3><p>سوِّ حساب باسم وكلمة سر. طلبك يوصل المالك على طول، والنسخة تنتظر الموافقة.</p></div>
-    <div class="step"><div class="n">٣</div><h3>المالك يسمح لك</h3><p>يوافق ويحدّد المدة. بعدها الكلاينت ينزل لك مشفّرًا على جهازك فقط، وتلعب.</p></div>
-  </div>
-</div></section>
-
-<section><div class="wrap">
-  <div class="kicker">من الداخل</div>
-  <h2>شكله وهو شغّال</h2>
-  <p class="lead">قائمة مرسومة من الصفر داخل اللعبة، بأسلوب العين، وثيمات تبدّلها وقت ما تبي.</p>
-  <div class="shots">
-    <div class="shot wide">
-      <img src="img/menu.jpg" alt="قائمة الكلاينت داخل اللعبة">
-      <div class="cap"><h3>القائمة والعين</h3><p>قائمة دائرية حولها الأقسام، والعين في النص تتابعك.</p></div>
+<header id="top">
+  <canvas id="room" aria-hidden="true"></canvas>
+  <div id="eye" aria-hidden="true"></div>
+  <div class="intro">
+    <h1 lang="en" dir="ltr">FlipperEngine</h1>
+    <p class="tag">كلاينت ماينكرافت يندمج مع لعبتك وهي شغّالة.<br>نسختك لك وحدك، على جهازك وحده.</p>
+    <div class="cta" id="download">
+      <a class="metal" href="#menu">شوفه من الداخل</a>
+      <a class="glass" data-dl="windows" aria-disabled="true">ويندوز <small>قريبًا</small></a>
+      <a class="glass" data-dl="linux" aria-disabled="true">لينكس <small>قريبًا</small></a>
     </div>
-    <div class="shot">
-      <span class="flag">جديد</span>
-      <img src="img/christmas.jpg" alt="ثيم الكريسماس">
-      <div class="cap"><h3>ثيم الكريسماس</h3><p>غابة ثلجية بالليل، تشغّله وتطفيه كخيار. يجي مع VFX 1.0.3.</p></div>
+    <p class="note">ماينكرافت <bdi>1.21.1</bdi> و<bdi>1.21.11</bdi> مع Fabric</p>
+  </div>
+</header>
+
+<main>
+<section id="menu" data-look="chrome">
+  <div class="wrap">
+    <div class="head">
+      <h2>قائمة لها عين</h2>
+      <p>الأقسام تدور حول العين، وهي تتابع الماوس. اختر ستايل وشوف القائمة تتغير كلها. الصور من داخل اللعبة.</p>
     </div>
-    <div class="shot">
-      <img src="img/baubles.png" alt="تفاصيل زينة الكريسماس" style="object-fit:contain;background:#0c241f">
-      <div class="cap"><h3>تفاصيل بثري‑دي</h3><p>كور زينة وقبعة سانتا مرسومة بدقة، تزيّن القائمة والعناصر.</p></div>
+    <div class="stage" id="stage" role="tabpanel" aria-labelledby="look-chrome">
+      <img class="on" data-look="chrome" src="img/look-chrome.webp" width="1600" height="900" alt="قائمة فليبر بالعين الكروم والأقسام حولها">
+      <img data-look="angry" src="img/look-angry.webp" width="1600" height="900" loading="lazy" alt="قائمة فليبر بستايل Angry Eye">
+      <img data-look="white" src="img/look-white.webp" width="1600" height="900" loading="lazy" alt="قائمة فليبر بستايل White Eye">
+      <img data-look="flowers" src="img/look-flowers.webp" width="1600" height="900" loading="lazy" alt="قائمة فليبر بستايل Anime Flowers">
+    </div>
+    <div class="looks" role="tablist" aria-label="ستايلات القائمة" dir="ltr">
+      <button id="look-chrome" role="tab" aria-controls="stage" aria-selected="true" data-look="chrome"><img src="img/thumb-chrome.webp" width="320" height="180" alt="">Chrome Eye</button>
+      <button id="look-angry" role="tab" aria-controls="stage" aria-selected="false" tabindex="-1" data-look="angry"><img src="img/thumb-angry.webp" width="320" height="180" alt="">Angry Eye</button>
+      <button id="look-white" role="tab" aria-controls="stage" aria-selected="false" tabindex="-1" data-look="white"><img src="img/thumb-white.webp" width="320" height="180" alt="">White Eye</button>
+      <button id="look-flowers" role="tab" aria-controls="stage" aria-selected="false" tabindex="-1" data-look="flowers"><img src="img/thumb-flowers.webp" width="320" height="180" alt="">Anime Flowers</button>
     </div>
   </div>
-</div></section>
+</section>
 
-<section id="whatsnew"><div class="wrap">
-  <div class="kicker">التحديثات</div>
-  <h2>الجديد في كل نسخة</h2>
-  <p class="lead">كل ما ينزل تحديث، يظهر هنا تلقائيًا بنسخته للينكس وويندوز.</p>
-  <div class="log">
-    <div class="rel"><div class="v">VFX 1.0.3<small>الأحدث</small></div><ul>
-      <li class="add">ثيم كريسماس كامل للكلاينت — خيار تشغّله وتطفيه</li>
-      <li class="add">نظام اشتراك: نسختك مربوطة بك وبجهازك، بموافقة المالك ومدة محددة</li>
-      <li>Sound HUD صار يشتغل مع فيديوهات يوتيوب والمتصفح، مو بس سبوتيفاي</li>
-    </ul></div>
-    <div class="rel"><div class="v">VFX 1.0.2</div><ul>
-      <li class="add">العين ترحّب فيك في الطرفية: وقت التثبيت على لينكس، ومع فتح البرنامج على ويندوز</li>
-    </ul></div>
-    <div class="rel"><div class="v">VFX 1.0.0</div><ul>
-      <li class="add">نمطان جديدان للقائمة: Behind Glass و Late Night</li>
-      <li class="add">معاينة حية لكل مودل في قسم VFX بإعداداته الحالية</li>
-      <li>White Lily أوضح بكثير، وكل الخلفيات تضبط على شاشتك بالبكسل</li>
-    </ul></div>
-    <div class="rel"><div class="v">VFX9</div><ul>
-      <li class="add">No Suicide في Anchor/Crystal Macro: ينتظر لو الانفجار بيقتلك وما في توتم، ويكمل لما تمسك واحد</li>
-      <li>تحسينات على Hit Crystal و Crystal Macro</li>
-    </ul></div>
-    <div class="rel"><div class="v">VFX8</div><ul>
-      <li class="add">Doll: تلعب كدمية بورسلين لها مشيتها الخاصة — تشوفها أنت بس</li>
-      <li class="add">Sound HUD: يعرض الأغنية أو الفيديو الشغّال بألوان غلافه، وتتحكم فيه</li>
-    </ul></div>
-    <div class="rel"><div class="v">VFX7</div><ul>
-      <li class="add">Fullbright، و Cape بشكل كيب ماينكرافت الحقيقي وحركته</li>
-      <li class="add">White Lily بخلفية ورد أبيض يتساقط</li>
-      <li>لاعبك يدخل شاشة البداية من اليمين ويوقف</li>
-    </ul></div>
+<section id="vfx">
+  <div class="dusk">
+    <img src="img/dusk.webp" width="1600" height="900" loading="lazy" alt="لاعب وقت الغروب بهالة فوق راسه وأضواء تدور حوله">
+    <div class="wrap head">
+      <h2>نور ما يشوفه إلا أنت</h2>
+      <p>هالة، أضواء تدور حولك، وتوهج على جسمك. كلها عندك بس، وما توصل لأي لاعب ثاني.</p>
+    </div>
   </div>
-</div></section>
-
-<footer><div class="wrap">
-  <div class="brand">
-    <svg viewBox="0 0 64 44" fill="none"><ellipse cx="32" cy="22" rx="29" ry="17" stroke="#8a8a93" stroke-width="3"/><circle cx="32" cy="22" r="9" fill="#8a8a93"/></svg>
-    FlipperEngine
+  <div class="wrap trio">
+    <figure class="tall">
+      <img src="img/halo.webp" width="420" height="698" loading="lazy" alt="إعدادات Halo مع معاينة حية">
+      <figcaption><b>معاينة حية</b>غيّر الستايل والحجم والتوهج، وشوف النتيجة قبل ترجع للعبة.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/night.webp" width="1000" height="860" loading="lazy" alt="دائرة نور على الأرض بعد القفزة">
+      <figcaption><b lang="en" dir="ltr">Jump Circles</b>دائرة نور تنفتح على الأرض مع كل قفزة.</figcaption>
+    </figure>
+    <figure class="wide">
+      <img src="img/keys.webp" width="660" height="250" loading="lazy" alt="كيبورد وماوس مضيئين على الشاشة">
+      <figcaption><b lang="en" dir="ltr">Keystrokes</b>كيبوردك وماوسك على الشاشة، يضوون مع كل ضغطة.</figcaption>
+    </figure>
   </div>
-  <p>نسخة محمية باشتراك — لا تعمل بدون تفعيل من المالك. للاستخدام داخل اللعبة فقط.</p>
-</div></footer>
+</section>
 
-<script>
-  // Downloads are wired to the latest release at publish time.
-  const links = { windows:"#", linux:"#" };
-  document.querySelectorAll("[data-dl]").forEach(a=>{
-    const u = links[a.dataset.dl];
-    if(u && u!=="#") a.href = u;
-    else a.addEventListener("click", e=>{ e.preventDefault(); a.querySelector("svg").nextSibling; });
-  });
-</script>
+<section id="access">
+  <div class="wrap">
+    <div class="head">
+      <h2>العين ما تفتح لأي أحد</h2>
+      <p>كل نسخة تحتاج موافقة، وتشتغل على جهاز واحد.</p>
+    </div>
+    <ol class="steps">
+      <li><canvas data-open="0" width="480" height="320" aria-hidden="true"></canvas><h3>نزّل وافتح</h3><p>حمّل البرنامج لنظامك وافتحه. العين نايمة، وشاشة الدخول قدامك.</p></li>
+      <li><canvas data-open=".26" width="480" height="320" aria-hidden="true"></canvas><h3>سجّل وانتظر</h3><p>حساب باسم وكلمة سر، وطلبك يوصل للمالك.</p></li>
+      <li><canvas data-open=".92" width="480" height="320" aria-hidden="true"></canvas><h3>المالك يسمح لك</h3><p>يوافق ويحدد المدة، وينزل لك الكلاينت مشفّر على جهازك.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="christmas">
+  <img src="img/christmas.jpg" width="1280" height="720" loading="lazy" alt="غابة ثلجية بالليل فيها شجرة مضيئة وبيت صغير">
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="wrap head">
+    <h2>ثيم الكريسماس</h2>
+    <p>غابة ثلجية بالليل، تشغّله وتطفيه كخيار. جاي مع <bdi>VFX 1.0.3</bdi>.</p>
+  </div>
+</section>
+
+<section id="whatsnew">
+  <div class="wrap">
+    <div class="head"><h2>التحديثات</h2></div>
+    <div class="log">
+      <article><h3><bdi>VFX 1.0.3</bdi><small>الجاية</small></h3><ul>
+        <li>ثيم كريسماس كامل للكلاينت، خيار تشغّله وتطفيه</li>
+        <li>نظام اشتراك: نسختك مربوطة بك وبجهازك، بموافقة المالك ومدة محددة</li>
+        <li>Sound HUD يشتغل مع فيديوهات يوتيوب والمتصفح، مو بس سبوتيفاي</li>
+      </ul></article>
+      <article><h3><bdi>VFX 1.0.2</bdi><small>الحالية</small></h3><ul>
+        <li>العين ترحّب فيك في الطرفية: وقت التثبيت على لينكس، ومع فتح البرنامج على ويندوز</li>
+      </ul></article>
+      <article><h3><bdi>VFX 1.0.0</bdi></h3><ul>
+        <li>نمطان جديدان للقائمة: Behind Glass و Late Night</li>
+        <li>معاينة حية لكل مودل في قسم VFX بإعداداته الحالية</li>
+        <li>White Lily أوضح بكثير، وكل الخلفيات تضبط على شاشتك بالبكسل</li>
+      </ul></article>
+      <article><h3><bdi>VFX9</bdi></h3><ul>
+        <li>No Suicide في Anchor Macro و Crystal Macro: ينتظر لو الانفجار بيقتلك وما في توتم، ويكمل لما تمسك واحد</li>
+        <li>تحسينات على Hit Crystal و Crystal Macro</li>
+      </ul></article>
+      <article><h3><bdi>VFX8</bdi></h3><ul>
+        <li>Doll: تلعب كدمية بورسلين لها مشيتها الخاصة، تشوفها أنت بس</li>
+        <li>Sound HUD: يعرض الأغنية أو الفيديو الشغّال بألوان غلافه، وتتحكم فيه</li>
+      </ul></article>
+      <article><h3><bdi>VFX7</bdi></h3><ul>
+        <li>Fullbright، و Cape بشكل كيب ماينكرافت الحقيقي وحركته</li>
+        <li>White Lily بخلفية ورد أبيض يتساقط</li>
+        <li>لاعبك يدخل شاشة البداية من اليمين ويوقف</li>
+      </ul></article>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <canvas id="sleeper" width="960" height="640" aria-hidden="true"></canvas>
+  <p class="name" lang="en" dir="ltr">FlipperEngine</p>
+  <p>ما تشتغل بدون تفعيل من المالك. للاستخدام داخل اللعبة فقط.</p>
+</footer>
+<script src="site.js" defer></script>
 </body>
 </html>
