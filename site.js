@@ -287,7 +287,7 @@ Promise.all(["iris", "pupil", "gloss"].map(n => load(n).then(p => parts[n] = p))
   ready = true;
   if (calm.matches) paintRoom(0);
   const one = new Eye(.5);
-  for (const c of document.querySelectorAll(".steps canvas")) {
+  for (const c of document.querySelectorAll(".steps canvas, .plans canvas")) {
     const g = c.getContext("2d"), want = +c.dataset.open, m = new Motion(); c.width = one.out.canvas.width; c.height = one.out.canvas.height;
     m.next = 2 + Math.random() * 4; turnable(c, m);
     whileSeen(c, dt => {
@@ -455,7 +455,7 @@ function over() {
 }
 
 // ---- everything opens the way the eye does, while it comes up the page ----
-const openers = moves ? [...document.querySelectorAll(".head, #makers .wrap, .trio figure, .looks, .parts, .steps li, .log article, .cast, footer")] : [];
+const openers = moves ? [...document.querySelectorAll(".head, #makers .wrap, .trio figure, .looks, .parts, .steps li, .plans article, .log article, .cast, footer")] : [];
 // It opens on the way down, and again when you come back down to it.
 const opened = new IntersectionObserver(seen => { for (const e of seen) { if (e.isIntersecting) e.target.classList.add("seen"); else if (e.boundingClientRect.top > innerHeight * .86) e.target.classList.remove("seen"); } }, { rootMargin: "0px 0px -14% 0px", threshold: [0, .05] });
 // Titles stand up letter by letter. A reader hears them whole.
@@ -464,7 +464,7 @@ if (moves) for (const h of document.querySelectorAll("h2")) {
   words.forEach((word, i) => { const w = document.createElement("span"); w.className = "word"; w.setAttribute("aria-hidden", "true"); for (const c of word) { const l = document.createElement("span"); l.className = "ch"; l.textContent = c; l.style.setProperty("--c", n++); w.append(l); } if (i) h.append(" "); h.append(w); });
 }
 for (const el of openers) { el.classList.add("shut"); opened.observe(el); }
-document.querySelectorAll(".parts button, .looks button, .log li").forEach(el => el.style.setProperty("--i", [...el.parentElement.children].indexOf(el)));
+document.querySelectorAll(".parts button, .looks button, .log li, .plans article").forEach(el => el.style.setProperty("--i", [...el.parentElement.children].indexOf(el)));
 // These follow the scroll itself, forward and back.
 const follow = moves ? [[guiStage, .98, .5], [stage, .98, .5], [document.querySelector(".dusk"), 1, 1.6]] : [];
 let asked = false, wasAt = scrollY, wasWhen = 0;
