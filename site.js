@@ -1,14 +1,4 @@
 "use strict";
-// Downloads are locked. To open one again put its address here: https://flipperengine-license.pages.dev/download/windows or /download/linux
-const DOWNLOADS = {};
-for (const a of document.querySelectorAll("[data-dl]")) {
-  const url = DOWNLOADS[a.dataset.dl];
-  if (!url) continue;
-  a.href = url;
-  a.removeAttribute("aria-disabled");
-  a.querySelector("small").remove();
-}
-
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const moves = !calm.matches;
 if (moves) document.documentElement.classList.add("moves");
@@ -401,6 +391,59 @@ soon(cast, async () => {
   whileSeen(cast, scene.draw);
 });
 
+// ---- the pictures of the effects come alive ---- without 3D, or without motion, they stay the photos they are
+const photo = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
+function living(img) {
+  const c = document.createElement("canvas"); c.setAttribute("role", "img"); c.setAttribute("aria-label", img.alt); c.width = img.naturalWidth; c.height = img.naturalHeight; return c;
+}
+const NIGHT = [[0x8f92c8, 1.5], [0xffe2c4, .75], [0xcfd4ff, 1.2]];
+const EFFECTS = {
+  dusk: { at: [500, 300], size: [580, 460], feet: [790, 692], scale: 9.3, above: .3, light: [[0xa79ac4, 1.7], [0xffc9a0, .9], [0xff9a70, 1.5]], lights: 3, circles: 0, glow: .8 },
+  halo: { at: [14, 125], size: [386, 240], feet: [206, 342], scale: 5, zoom: 2, above: .34, light: [[0xffffff, 1.9], [0xffffff, 1.7], [0xffffff, 1.2]], lights: 0, circles: 0, glow: 0 },
+  night: { at: [180, 300], size: [640, 560], feet: [488, 668], scale: 9.7, above: .36, light: NIGHT, lights: 3, circles: 3, glow: .75 },
+};
+if (moves) soon(document.querySelector(".dusk"), async () => {
+  const names = Object.keys(EFFECTS), photos = names.map(n => document.querySelector(`#vfx img[src="img/${n}.webp"]`)); photos.forEach(i => i.loading = "eager");
+  const [{ effects }, ...empty] = await Promise.all([import("./depth.js"), ...names.map(n => photo(`img/${n}-empty.webp`)), ...photos.map(i => i.decode())]);
+  // They take the place of the photos only once the first picture is drawn; the place is needed before, to know what is around them.
+  const all = names.map((n, i) => ({ ...EFFECTS[n], photo: photos[i], empty: empty[i], canvas: living(photos[i]) }));
+  all.forEach(o => { o.canvas.hidden = true; o.photo.after(o.canvas); });
+  let draws; try { draws = await effects(all, "skins/player.png", { mouse }); } catch (e) { all.forEach(o => o.canvas.remove()); throw e; }
+  all.forEach((o, i) => { draws[i](0); o.canvas.hidden = false; o.photo.remove(); whileSeen(o.canvas, draws[i]); });
+});
+
+// the keyboard plays along: it runs, jumps and clicks to the same beat
+if (moves) soon(document.querySelector('#vfx img[src="img/keys.webp"]'), async () => {
+  const img = document.querySelector('#vfx img[src="img/keys.webp"]'); img.loading = "eager"; await Promise.all([img.decode(), document.fonts.load("500 20px Host")]);
+  const c = living(img), g = c.getContext("2d"), Z = 2, keys = {}; c.width = 660 * Z; c.height = 250 * Z;
+  const row = (names, x, y) => [...names].forEach((n, i) => keys[n] = [x + i * 37.3, y, 32.5, 32.5]);
+  row("1234567890", 73, 49); row("QWERTYUIOP", 88.3, 86.4); row("ASDFGHJKL", 93.3, 124); row("ZXCVBNM", 115.4, 161.4);
+  Object.assign(keys, { Shift: [39, 161.4, 71.5, 32.5], Space: [146, 199, 175, 32.5], left: [502, 38.5, 62.5, 76.5], right: [571.5, 38.5, 62.5, 76.5] });
+  // which key, on which half beat, for how many of them
+  const PLAY = [["W", 0, 7], ["A", 1, 2], ["D", 3, 2], ["A", 5, 2], ["Space", 6, 2], ["W", 8, 7], ["Shift", 8, 3], ["D", 9, 2], ["2", 11, 1], ["A", 12, 2], ["Space", 14, 2]], CLICKS = [0, 1, 2, 3, 4, 4.5, 5, 6, 8, 9, 9.5, 10, 10.5, 11, 13, 14], RIGHT = [7, 7.5, 12, 15];
+  const lit = Object.fromEntries(Object.keys(keys).map(k => [k, 0])); let at = 0, last = "Space", extra = 0; const host = img.closest("figure"), done = [[], []];
+  host.addEventListener("click", () => extra = .5); let age = 0, was = 0;
+  const paint = dt => {
+    age += dt; was = at; at = (at + dt * 6 / Math.PI * 2) % 16; extra = Math.max(0, extra - dt);
+    const held = new Set(PLAY.filter(([, from, long]) => at >= from && at < from + long - .15).map(([k]) => k)), beat = t => was <= at ? t >= was && t < at : t >= was || t < at;
+    for (const [k, from] of PLAY) if (beat(from)) last = k;
+    [[CLICKS, "left"], [RIGHT, "right"]].forEach(([list, k], i) => { if (list.some(beat)) { lit[k] = 1.25; done[i].push(age); } done[i] = done[i].filter(t => age - t < 1); });
+    g.setTransform(Z, 0, 0, Z, 0, 0); g.drawImage(img, 0, 0, 660, 250);
+    g.fillStyle = "#060608"; g.fillRect(36, 20, 64, 22); g.fillStyle = "#a3a3a6"; g.font = "500 17px Host, sans-serif"; g.textAlign = "left"; g.fillText(last, 38.5, 36.5);
+    // how many clicks in the last second
+    for (const x of [520, 588]) g.drawImage(img, 553, 143, 28, 30, x, 143, 28, 30); g.fillStyle = "#0b0b0d"; g.font = "500 31px Host, sans-serif"; g.textAlign = "center"; g.fillText(done[0].length, 534, 169); g.fillText(done[1].length, 602, 169);
+    for (const k in keys) {
+      const on = held.has(k) || extra > 0; lit[k] += ((on ? 1 : 0) - lit[k]) * (1 - Math.exp(-dt * (on ? 34 : 9))); const l = Math.min(1, lit[k]); if (l < .01) continue;
+      const [x, y, w, h] = keys[k], s = 1 - .07 * l, mx = x + w / 2, my = y + h / 2 + 1.2 * l, big = k === "left" || k === "right";
+      const shape = () => { g.beginPath(); g.roundRect(mx - w * s / 2, my - h * s / 2, w * s, h * s, big ? 17 : 8); g.fill(); };
+      if (!big) { g.fillStyle = "#1d1d20"; g.beginPath(); g.roundRect(x - 1, y - 1, w + 2, h + 2, 8); g.fill(); g.shadowColor = `rgba(255,255,255,${.95 * l})`; g.shadowBlur = 30 * l; g.fillStyle = "#8f8f91"; shape(); g.shadowBlur = 0; g.shadowColor = "transparent"; g.drawImage(img, x, y, w, h, mx - w * s / 2, my - h * s / 2, w * s, h * s); }
+      // the key turns white and what is written on it stays dark
+      const v = Math.round(112 * l); g.globalCompositeOperation = "color-dodge"; g.fillStyle = `rgb(${v},${v},${v})`; shape(); g.globalCompositeOperation = "source-over";
+    }
+  };
+  paint(0); img.replaceWith(c); whileSeen(c, paint);
+});
+
 const nav = document.querySelector("nav"), links = [...nav.querySelectorAll(".links a")], places = links.map(a => document.getElementById(a.hash.slice(1)));
 const spot = document.createElement("i"); spot.className = "spot"; document.body.append(spot);
 function over() {
@@ -454,7 +497,7 @@ if (moves) {
   addEventListener("click", e => {
     if (!e.detail || e.target.closest(PRESS)) return; const el = e.target.closest(SOFT); if (!el) return; burst(e.clientX, e.clientY, el);
     const spring = "cubic-bezier(.16,1,.3,1)", row = (list, move) => list.forEach((l, i) => l.animate(move, { duration: 620, delay: i * 26, easing: "ease-out" })), b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
-    if (el.matches("figure, .stage")) (el.querySelector("img.on") ?? el.querySelector("img")).animate([{ transform: `perspective(900px) rotateX(${-y * 34}deg) rotateY(${x * 34}deg) scale(.92)`, offset: .22, easing: "ease-out" }, { transform: `perspective(900px) rotateX(${y * 9}deg) rotateY(${-x * 9}deg) scale(1.025)`, offset: .58 }, { transform: "none" }], { duration: 760 });
+    if (el.matches("figure, .stage")) (el.querySelector("img.on") ?? el.querySelector("img, canvas")).animate([{ transform: `perspective(900px) rotateX(${-y * 34}deg) rotateY(${x * 34}deg) scale(.92)`, offset: .22, easing: "ease-out" }, { transform: `perspective(900px) rotateX(${y * 9}deg) rotateY(${-x * 9}deg) scale(1.025)`, offset: .58 }, { transform: "none" }], { duration: 760 });
     else if (el.matches("h2")) row([...el.querySelectorAll(".ch")], [{ transform: "none" }, { transform: "perspective(500px) translateY(-.38em) rotateX(38deg)", offset: .35 }, { transform: "translateY(.05em)", offset: .7 }, { transform: "none" }]);
     else if (el.matches("h1")) el.animate([{ transform: "perspective(900px) rotateX(0)" }, { transform: "perspective(900px) rotateX(360deg)" }], { duration: 1100, easing: spring });
     else if (el.matches(".log article")) row([...el.querySelectorAll("li")], [{ transform: "none" }, { transform: "translateX(16px)", offset: .35 }, { transform: "none" }]);
@@ -468,8 +511,3 @@ if (moves) {
   // From the keyboard there is no finger: it opens in the middle.
   addEventListener("click", e => { const el = e.detail === 0 && e.target.closest?.(PRESS); if (!el) return; const b = el.getBoundingClientRect(); held = el; burst(b.left + b.width / 2, b.top + b.height / 2, el); let_go(); }, true);
 }
-for (const a of document.querySelectorAll("[data-dl]")) a.addEventListener("click", () => {
-  if (!a.href || a.classList.contains("sent")) return;
-  const label = a.firstChild, name = label.data; a.style.minWidth = a.offsetWidth + "px"; a.classList.add("sent"); label.data = "Starting"; if (moves) fright = 1.1;
-  setTimeout(() => { label.data = name; a.classList.remove("sent"); a.style.minWidth = ""; }, 2600);
-});
